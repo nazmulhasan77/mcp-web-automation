@@ -628,7 +628,217 @@ server.tool(
   }
 );
 
-// 22. Close the browser
+// 22. Extract an HTML table as JSON or CSV
+server.tool(
+  "extract_table",
+  "Extract an HTML <table> matching a CSS selector into clean JSON or CSV",
+  {
+    selector: z
+      .string()
+      .optional()
+      .default("table")
+      .describe("CSS selector of the <table> element (defaults to 'table')"),
+    format: z
+      .enum(["json", "csv"])
+      .optional()
+      .default("json")
+      .describe("Output format: 'json' or 'csv'"),
+    maxRows: z
+      .number()
+      .int()
+      .positive()
+      .optional()
+      .default(100)
+      .describe("Maximum number of data rows to extract"),
+  },
+  async ({ selector, format, maxRows }) => {
+    const page = await getPage();
+    const tableLocator = page.locator(selector).first();
+    const count = await tableLocator.count();
+    if (count === 0) {
+      return {
+        isError: true,
+        content: [{ type: "text", text: `No table found matching selector: ${selector}` }],
+      };
+    }
+
+    const rows = await tableLocator.evaluate((table, limit) => {
+      const trs = Array.from(table.querySelectorAll("tr"));
+      if (trs.length === 0) return { headers: [], data: [] };
+
+      const getCells = (tr: Element) =>
+        Array.from(tr.querySelectorAll("th, td")).map((c) =>
+          (c.textContent ?? "").trim().replace(/\s+/g, " ")
+        );
+
+      const firstRowCells = getCells(trs[0]);
+      const hasTh = trs[0].querySelectorAll("th").length > 0;
+      const headers = hasTh
+        ? firstRowCells
+        : firstRowCells.map((_, idx) => `col_${idx + 1}`);
+      const startIdx = hasTh ? 1 : 0;
+
+      const data = trs.slice(startIdx, startIdx + limit).map(getCells);
+      return { headers, data };
+    }, maxRows);
+
+    if (format === "csv") {
+      const escapeCsv = (val: string) =>
+        /[",\n]/.test(val) ? `"${val.replace(/"/g, '""')}"` : val;
+      const lines = [
+        rows.headers.map(escapeCsv).join(","),
+        ...rows.data.map((r) => r.map(escapeCsv).join(",")),
+      ];
+      return { content: [{ type: "text", text: lines.join("\n") }] };
+    }
+
+    const jsonRows = rows.data.map((cells) => {
+      const obj: Record<string, string> = {};
+      rows.headers.forEach((h, i) => {
+        obj[h || `col_${i + 1}`] = cells[i] ?? "";
+      });
+      return obj;
+    });
+
+    return {
+      content: [{ type: "text", text: JSON.stringify(jsonRows, null, 2) }],
+    };
+  }
+);
+
+// 23. Get attribute values from matching elements
+server.tool(
+  "get_attribute",
+  "Extract an attribute (e.g. href, src, value, data-*) from elements matching a CSS selector",
+  {
+    selector: z.string().describe("CSS selector of the elements"),
+    attribute: z.string().describe("Attribute name to read (e.g. 'href', 'src', 'value')"),
+    limit: z
+      .number()
+      .int()
+      .positive()
+      .optional()
+      .default(50)
+      .describe("Maximum number of elements to inspect"),
+  },
+  async ({ selector, attribute, limit }) => {
+    const page = await getPage();
+    const values = await page.$$eval(
+      selector,
+      (els, { attr, max }) =>
+        els.slice(0, max).map((el) => ({
+          text: (el.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 120),
+          value: el.getAttribute(attr),
+        })),
+      { attr: attribute, max: limit }
+    );
+    return {
+      content: [{ type: "text", text: JSON.stringify(values, null, 2) }],
+    };
+  }
+);
+
+// 24. Click a download trigger and save the downloaded file
+server.tool(
+  "download_file",
+  "Click a download button/link matching a selector and save the downloaded file to disk",
+  {
+    selector: z.string().describe("CSS selector of the download button or link"),
+    savePath: z
+      .string()
+      .describe("Destination file path (or directory path if keeping suggested filename)"),
+    timeoutMs: z
+      .number()
+      .int()
+      .positive()
+      .optional()
+      .default(30000)
+      .describe("Timeout in milliseconds waiting for download"),
+  },
+  async ({ selector, savePath, timeoutMs }) => {
+    const page = await getPage();
+    const [download] = await Promise.all([
+      page.waitForEvent("download", { timeout: timeoutMs }),
+      page.locator(selector).first().click({ timeout: 10000 }),
+    ]);
+
+    const resolved = resolve(savePath);
+    const hasExtension = /\.[a-z0-9]{1,8}$/i.test(resolved);
+    const targetPath = hasExtension
+      ? resolved
+      : resolve(resolved, download.suggestedFilename());
+
+    await download.saveAs(targetPath);
+    return {
+      content: [
+        {
+          type: "text",
+          text: `Downloaded '${download.suggestedFilename()}' to ${targetPath}`,
+        },
+      ],
+    };
+  }
+);
+
+// 25. Capture background XHR/fetch network responses
+server.tool(
+  "capture_network",
+  "Listen for background XHR/fetch responses on the active page for a specified duration",
+  {
+    urlFilter: z
+      .string()
+      .optional()
+      .describe("Optional substring to filter response URLs (e.g. '/api/')"),
+    durationMs: z
+      .number()
+      .int()
+      .positive()
+      .optional()
+      .default(3000)
+      .describe("How many milliseconds to listen for network responses"),
+    limit: z
+      .number()
+      .int()
+      .positive()
+      .optional()
+      .default(25)
+      .describe("Maximum number of responses to capture"),
+  },
+  async ({ urlFilter, durationMs, limit }) => {
+    const page = await getPage();
+    const captured: Array<{ url: string; status: number; type: string; body?: string }> = [];
+
+    const onResponse = async (res: import("playwright").Response) => {
+      if (captured.length >= limit) return;
+      const type = res.request().resourceType();
+      if (type !== "xhr" && type !== "fetch") return;
+      const url = res.url();
+      if (urlFilter && !url.includes(urlFilter)) return;
+
+      let body: string | undefined;
+      try {
+        const text = await res.text();
+        body = text.length > 1500 ? `${text.slice(0, 1500)}...[truncated]` : text;
+      } catch {
+        body = undefined;
+      }
+      captured.push({ url, status: res.status(), type, body });
+    };
+
+    page.on("response", onResponse);
+    try {
+      await page.waitForTimeout(durationMs);
+    } finally {
+      page.off("response", onResponse);
+    }
+
+    return {
+      content: [{ type: "text", text: JSON.stringify(captured, null, 2) }],
+    };
+  }
+);
+
+// 26. Close the browser
 server.tool(
   "close_browser",
   "Close the browser instance to free resources",

@@ -173,7 +173,7 @@
       <a class="brand" href="#"><span>mcp</span>-web-automation</a>
       <div class="nav-links">
         <a href="#setup">Setup</a>
-        <a href="#tools">22 Tools</a>
+        <a href="#tools">26 Tools</a>
         <a href="#skills">Skills</a>
         <a href="#how-to-use">How to Use</a>
         <a href="#modes">Live vs Headless</a>
@@ -193,7 +193,7 @@
       </p>
       <div class="hero-actions">
         <a class="btn btn-primary" href="#setup">Get Started</a>
-        <a class="btn btn-secondary" href="#tools">Explore 22 Tools</a>
+        <a class="btn btn-secondary" href="#tools">Explore 26 Tools</a>
         <a class="btn btn-secondary" href="https://github.com/nazmulhasan77/mcp-web-automation" target="_blank" rel="noopener">Source on GitHub</a>
       </div>
 
@@ -267,8 +267,8 @@ npm run build</pre>
 
     <!-- TOOLS -->
     <section id="tools">
-      <h2>2. Complete MCP Tools Reference (22 Tools)</h2>
-      <p class="sec-desc">All 22 tools (plus <code>browser://status</code> resource and <code>scrape-summary</code> / <code>fill-form</code> prompts) share one persistent browser context per session.</p>
+      <h2>2. Complete MCP Tools Reference (26 Tools)</h2>
+      <p class="sec-desc">All 26 tools (plus <code>browser://status</code> resource and <code>scrape-summary</code> / <code>fill-form</code> prompts) share one persistent browser context per session.</p>
 
       <input class="tool-filter" type="text" placeholder="Filter tools (e.g. upload, pdf, cookie, click)..." oninput="filterTools(this.value)" />
 
@@ -397,6 +397,30 @@ npm run build</pre>
           <div class="tool-head"><span class="tool-name">handle_dialog</span><span class="tool-cat">Timing</span></div>
           <p class="tool-desc">Automatically accept or dismiss the next browser alert/confirm/prompt.</p>
           <div class="tool-params"><code>action</code> ("accept"|"dismiss") • <code>promptText</code> (optional)</div>
+        </div>
+
+        <div class="tool-card" data-key="extract_table json csv scrape">
+          <div class="tool-head"><span class="tool-name">extract_table</span><span class="tool-cat">Scraping</span></div>
+          <p class="tool-desc">Extract any HTML <code>&lt;table&gt;</code> into clean JSON or CSV format.</p>
+          <div class="tool-params"><code>selector</code> ("table") • <code>format</code> ("json"|"csv") • <code>maxRows</code> (100)</div>
+        </div>
+
+        <div class="tool-card" data-key="get_attribute href src value">
+          <div class="tool-head"><span class="tool-name">get_attribute</span><span class="tool-cat">Scraping</span></div>
+          <p class="tool-desc">Read any attribute (<code>href</code>, <code>src</code>, <code>value</code>) from matching elements.</p>
+          <div class="tool-params"><code>selector</code> (required) • <code>attribute</code> (required) • <code>limit</code> (50)</div>
+        </div>
+
+        <div class="tool-card" data-key="download_file save pdf report">
+          <div class="tool-head"><span class="tool-name">download_file</span><span class="tool-cat">Files</span></div>
+          <p class="tool-desc">Click a download trigger and save the downloaded file to disk.</p>
+          <div class="tool-params"><code>selector</code> (required) • <code>savePath</code> (required) • <code>timeoutMs</code> (30000)</div>
+        </div>
+
+        <div class="tool-card" data-key="capture_network xhr fetch api">
+          <div class="tool-head"><span class="tool-name">capture_network</span><span class="tool-cat">Network</span></div>
+          <p class="tool-desc">Capture background XHR/fetch responses and payloads for a duration.</p>
+          <div class="tool-params"><code>urlFilter</code> (optional) • <code>durationMs</code> (3000) • <code>limit</code> (25)</div>
         </div>
 
         <div class="tool-card" data-key="close_browser cleanup">

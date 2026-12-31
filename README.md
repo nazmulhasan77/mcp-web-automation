@@ -25,6 +25,10 @@ A Model Context Protocol (MCP) server built with TypeScript, Node.js, and Playwr
 - **`hover_element`** — Hover the mouse cursor over an element
 - **`get_html`** — Extract `innerHTML` or `outerHTML` from an element or page
 - **`handle_dialog`** — Accept or dismiss the next `alert`/`confirm`/`prompt` dialog
+- **`extract_table`** — Extract an HTML `<table>` into clean JSON or CSV
+- **`get_attribute`** — Read an attribute (`href`, `src`, `value`, etc.) from matching elements
+- **`download_file`** — Click a download trigger and save the downloaded file to disk
+- **`capture_network`** — Capture background `XHR`/`fetch` responses for a duration
 - **`close_browser`** — Close the Chromium browser instance
 
 ## Resources & Prompts
