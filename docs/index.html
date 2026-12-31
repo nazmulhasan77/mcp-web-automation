@@ -3,182 +3,469 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>mcp-web-automation — TypeScript &amp; Playwright MCP Server</title>
+  <title>mcp-web-automation — Official Documentation &amp; MCP Reference</title>
   <style>
     :root {
-      --bg: #0b0f19;
-      --surface: #121826;
-      --surface-2: #192133;
-      --border: #263047;
-      --text: #e6edf7;
-      --muted: #9aa7bd;
+      --bg: #070b14;
+      --surface: #0f1624;
+      --surface-2: #162033;
+      --border: #23304a;
+      --text: #e8eef8;
+      --muted: #94a3b8;
       --accent: #38bdf8;
       --accent-2: #34d399;
-      --code-bg: #070a12;
+      --warn: #fbbf24;
+      --code-bg: #05080f;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      background: radial-gradient(circle at top right, #162238 0%, var(--bg) 55%);
+      background: radial-gradient(ellipse at top right, #13223b 0%, var(--bg) 50%);
       color: var(--text);
-      line-height: 1.6;
+      line-height: 1.65;
     }
-    .container { max-width: 1040px; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
-    header {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-      gap: 1rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border);
+
+    /* Nav */
+    nav {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(7, 11, 20, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
     }
+    .nav-inner {
+      max-width: 1120px; margin: 0 auto; padding: 0.85rem 1.25rem;
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+    }
+    .brand { font-weight: 700; font-size: 1.05rem; color: var(--text); text-decoration: none; display: flex; align-items: center; gap: 0.5rem; }
+    .brand span { color: var(--accent); }
+    .nav-links { display: flex; gap: 1.25rem; flex-wrap: wrap; align-items: center; }
+    .nav-links a { color: var(--muted); text-decoration: none; font-size: 0.9rem; font-weight: 500; transition: 0.15s; }
+    .nav-links a:hover { color: var(--accent); }
+
+    .container { max-width: 1120px; margin: 0 auto; padding: 2.5rem 1.25rem 5rem; }
+
+    /* Hero */
+    .hero { padding: 2rem 0 2.75rem; border-bottom: 1px solid var(--border); }
     .badge {
-      display: inline-block; font-size: 0.78rem; font-weight: 600;
-      padding: 0.25rem 0.65rem; border-radius: 999px;
-      background: rgba(56, 189, 248, 0.14); color: var(--accent);
-      border: 1px solid rgba(56, 189, 248, 0.35); margin-bottom: 0.75rem;
+      display: inline-flex; align-items: center; gap: 0.4rem;
+      font-size: 0.78rem; font-weight: 600; padding: 0.28rem 0.75rem;
+      border-radius: 999px; background: rgba(56, 189, 248, 0.12);
+      color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.35);
+      margin-bottom: 1rem;
     }
-    h1 { font-size: clamp(1.9rem, 3.5vw, 2.7rem); letter-spacing: -0.02em; }
-    .subtitle { color: var(--muted); max-width: 680px; margin-top: 0.5rem; font-size: 1.05rem; }
-    .actions { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+    h1 { font-size: clamp(2rem, 4vw, 3rem); letter-spacing: -0.025em; line-height: 1.15; }
+    .subtitle { color: var(--muted); max-width: 740px; margin-top: 0.85rem; font-size: 1.08rem; }
+    .hero-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; margin-top: 1.5rem; }
     .btn {
       display: inline-flex; align-items: center; gap: 0.45rem;
-      padding: 0.65rem 1.1rem; border-radius: 10px; font-weight: 600;
+      padding: 0.68rem 1.2rem; border-radius: 10px; font-weight: 600;
       text-decoration: none; font-size: 0.92rem; transition: 0.15s ease;
     }
-    .btn-primary { background: var(--accent); color: #06121e; }
+    .btn-primary { background: var(--accent); color: #05111d; }
     .btn-primary:hover { filter: brightness(1.08); }
-    .btn-secondary {
-      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
-    }
+    .btn-secondary { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
     .btn-secondary:hover { border-color: var(--accent); }
 
-    section { margin-top: 2.75rem; }
-    h2 { font-size: 1.35rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem; }
-    .grid {
-      display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0.9rem;
+    /* Architecture strip */
+    .arch {
+      margin-top: 2rem; display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0.75rem;
     }
-    .card {
+    .arch-step {
       background: var(--surface); border: 1px solid var(--border);
-      border-radius: 12px; padding: 1rem 1.1rem;
+      border-radius: 12px; padding: 0.95rem 1rem;
     }
-    .card code { color: var(--accent); font-size: 0.92rem; font-weight: 600; }
-    .card p { color: var(--muted); font-size: 0.88rem; margin-top: 0.35rem; }
+    .arch-step small { color: var(--accent); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.72rem; }
+    .arch-step strong { display: block; margin-top: 0.2rem; font-size: 0.96rem; }
+    .arch-step p { color: var(--muted); font-size: 0.84rem; margin-top: 0.25rem; }
 
-    .skills-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 1rem;
-    }
-    .skill-card {
+    section { margin-top: 3.5rem; }
+    h2 { font-size: 1.5rem; margin-bottom: 0.5rem; letter-spacing: -0.015em; }
+    .sec-desc { color: var(--muted); margin-bottom: 1.35rem; max-width: 760px; }
+
+    /* Setup / Code */
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1.15rem; }
+    .panel {
       background: var(--surface); border: 1px solid var(--border);
-      border-radius: 12px; padding: 1.25rem;
+      border-radius: 14px; padding: 1.25rem;
     }
-    .skill-card h3 { color: var(--accent-2); font-size: 1.05rem; margin-bottom: 0.4rem; }
-    .skill-card p { color: var(--muted); font-size: 0.9rem; }
+    .panel h3 { font-size: 1.05rem; margin-bottom: 0.5rem; color: var(--text); }
+    .panel p, .panel li { color: var(--muted); font-size: 0.92rem; }
+    .panel ul, .panel ol { padding-left: 1.2rem; margin-top: 0.5rem; }
+    .panel li + li { margin-top: 0.35rem; }
 
     .code-wrap {
       position: relative; background: var(--code-bg); border: 1px solid var(--border);
-      border-radius: 12px; padding: 1rem 1.15rem; overflow-x: auto;
+      border-radius: 12px; padding: 1rem 1.1rem; overflow-x: auto; margin-top: 0.75rem;
     }
-    pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.88rem; color: #dbeafe; }
+    pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.85rem; color: #dbeafe; line-height: 1.55; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.88em; color: var(--accent); }
     .copy-btn {
-      position: absolute; top: 0.7rem; right: 0.7rem;
+      position: absolute; top: 0.6rem; right: 0.6rem;
       background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
-      border-radius: 8px; padding: 0.3rem 0.65rem; font-size: 0.78rem; cursor: pointer;
+      border-radius: 8px; padding: 0.25rem 0.6rem; font-size: 0.75rem; cursor: pointer;
     }
     .copy-btn:hover { border-color: var(--accent); }
+
+    /* Tools */
+    .tool-filter {
+      width: 100%; max-width: 380px; padding: 0.6rem 0.9rem;
+      border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); font-size: 0.92rem;
+      margin-bottom: 1.15rem; outline: none;
+    }
+    .tool-filter:focus { border-color: var(--accent); }
+    .tools-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 0.95rem;
+    }
+    .tool-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 1.05rem 1.15rem;
+      display: flex; flex-direction: column; gap: 0.45rem;
+    }
+    .tool-head { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+    .tool-name { color: var(--accent); font-weight: 700; font-size: 0.98rem; font-family: ui-monospace, monospace; }
+    .tool-cat {
+      font-size: 0.72rem; padding: 0.15rem 0.5rem; border-radius: 999px;
+      background: var(--surface-2); color: var(--muted); border: 1px solid var(--border);
+    }
+    .tool-desc { color: var(--muted); font-size: 0.88rem; }
+    .tool-params {
+      margin-top: 0.25rem; padding-top: 0.55rem; border-top: 1px dashed var(--border);
+      font-size: 0.81rem; color: #cbd5e1;
+    }
+
+    /* Skills */
+    .skill-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 1.35rem;
+    }
+    .skill-card h3 { color: var(--accent-2); font-size: 1.12rem; margin-bottom: 0.4rem; }
+    .skill-card p { color: var(--muted); font-size: 0.92rem; }
+
+    /* Prompt Cookbook */
+    .prompt-box {
+      background: var(--surface); border: 1px solid var(--border);
+      border-left: 3px solid var(--accent); border-radius: 10px;
+      padding: 0.95rem 1.1rem; margin-top: 0.75rem;
+    }
+    .prompt-box strong { display: block; font-size: 0.88rem; color: var(--accent); margin-bottom: 0.25rem; }
+    .prompt-box p { font-size: 0.92rem; color: var(--text); }
+
+    .callout {
+      background: rgba(251, 191, 36, 0.08); border: 1px solid rgba(251, 191, 36, 0.35);
+      border-radius: 12px; padding: 1rem 1.15rem; margin-top: 1.25rem;
+      color: #fde68a; font-size: 0.9rem;
+    }
+
     footer {
-      margin-top: 3.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border);
-      color: var(--muted); font-size: 0.88rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;
+      margin-top: 4rem; padding-top: 1.5rem; border-top: 1px solid var(--border);
+      color: var(--muted); font-size: 0.88rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem;
     }
     footer a { color: var(--accent); text-decoration: none; }
   </style>
 </head>
 <body>
+
+  <nav>
+    <div class="nav-inner">
+      <a class="brand" href="#"><span>mcp</span>-web-automation</a>
+      <div class="nav-links">
+        <a href="#setup">Setup</a>
+        <a href="#tools">15 Tools</a>
+        <a href="#skills">Skills</a>
+        <a href="#how-to-use">How to Use</a>
+        <a href="#modes">Live vs Headless</a>
+        <a href="https://github.com/nazmulhasan77/mcp-web-automation" target="_blank" rel="noopener">GitHub</a>
+      </div>
+    </div>
+  </nav>
+
   <div class="container">
-    <header>
-      <div>
-        <span class="badge">Model Context Protocol (MCP) • TypeScript + Playwright</span>
-        <h1>mcp-web-automation</h1>
-        <p class="subtitle">
-          A TypeScript MCP server powered by Playwright for web scraping, live visible browser automation,
-          file uploads, PDF export, and reusable Antigravity skills.
-        </p>
+    <div class="hero">
+      <span class="badge">Model Context Protocol (MCP) • TypeScript + Playwright</span>
+      <h1>Browser Automation &amp; Web Scraping for AI Agents</h1>
+      <p class="subtitle">
+        <strong>mcp-web-automation</strong> connects AI assistants (Antigravity, Cursor, Claude Desktop, VS Code)
+        to a real Chromium browser via Playwright—supporting live visual automation, web scraping,
+        JSON-driven form filling, file uploads, PDF export, and cookie session management.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#setup">Get Started</a>
+        <a class="btn btn-secondary" href="#tools">Explore 15 Tools</a>
+        <a class="btn btn-secondary" href="https://github.com/nazmulhasan77/mcp-web-automation" target="_blank" rel="noopener">Source on GitHub</a>
       </div>
-      <div class="actions">
-        <a class="btn btn-primary" href="https://github.com/nazmulhasan77/mcp-web-automation" target="_blank" rel="noopener">
-          View on GitHub
-        </a>
-        <a class="btn btn-secondary" href="#quickstart">Quick Start</a>
-      </div>
-    </header>
 
-    <section>
-      <h2>15 Built-in MCP Tools</h2>
-      <div class="grid">
-        <div class="card"><code>navigate</code><p>Open any URL in live Chromium with configurable wait state.</p></div>
-        <div class="card"><code>scrape_text</code><p>Extract clean visible text from the page or a CSS selector.</p></div>
-        <div class="card"><code>scrape_links</code><p>Collect hyperlinks (text &amp; href) as structured JSON.</p></div>
-        <div class="card"><code>click_element</code><p>Click buttons, links, or checkboxes matching a selector.</p></div>
-        <div class="card"><code>fill_input</code><p>Type into text, date, email, or tel inputs with optional Enter.</p></div>
-        <div class="card"><code>select_option</code><p>Choose dropdown options by value, label, or index.</p></div>
-        <div class="card"><code>wait_for_selector</code><p>Wait until dynamic elements become visible on the page.</p></div>
-        <div class="card"><code>scroll_page</code><p>Scroll up, down, top, or bottom for lazy-loaded content.</p></div>
-        <div class="card"><code>evaluate_js</code><p>Run custom JavaScript inside the browser page context.</p></div>
-        <div class="card"><code>upload_file</code><p>Upload local files (photos, signatures, docs) to file inputs.</p></div>
-        <div class="card"><code>take_screenshot</code><p>Capture viewport or full-page PNG screenshots.</p></div>
-        <div class="card"><code>save_pdf</code><p>Export the current page to A4, Letter, or Legal PDF.</p></div>
-        <div class="card"><code>get_cookies</code><p>Inspect cookies from the active browser context.</p></div>
-        <div class="card"><code>set_cookies</code><p>Inject cookies to restore authenticated sessions.</p></div>
-        <div class="card"><code>close_browser</code><p>Close the Chromium instance cleanly to free memory.</p></div>
-      </div>
-    </section>
-
-    <section>
-      <h2>Included Agent Skills</h2>
-      <div class="skills-grid">
-        <div class="skill-card">
-          <h3>auto-form-fill</h3>
-          <p>
-            Guides live form inspection, dependency-ordered filling from JSON profiles, photo &amp; signature
-            upload, and safe human-in-the-loop CAPTCHA &amp; submission handling.
-          </p>
+      <div class="arch">
+        <div class="arch-step">
+          <small>Step 1 • Client</small>
+          <strong>AI Assistant</strong>
+          <p>Receives your natural language prompt (e.g. "Fill this form").</p>
         </div>
-        <div class="skill-card">
-          <h3>facebook-post</h3>
-          <p>
-            Automates opening the Facebook post composer, uploading photos, entering captions, and pausing
-            for explicit user confirmation before publishing.
-          </p>
+        <div class="arch-step">
+          <small>Step 2 • Protocol</small>
+          <strong>MCP over stdio</strong>
+          <p>Spawns <code>node dist/index.js</code> and sends JSON-RPC tool calls.</p>
+        </div>
+        <div class="arch-step">
+          <small>Step 3 • Engine</small>
+          <strong>Playwright Chromium</strong>
+          <p>Launches a live visible window (<code>slowMo: 150ms</code>) and executes actions.</p>
+        </div>
+        <div class="arch-step">
+          <small>Step 4 • Result</small>
+          <strong>Structured Output</strong>
+          <p>Returns scraped text, links, screenshots, PDFs, or cookies to the AI.</p>
         </div>
       </div>
-    </section>
+    </div>
 
-    <section id="quickstart">
-      <h2>Quick Start</h2>
-      <div class="code-wrap">
-        <button class="copy-btn" onclick="copyCode('qs-code', this)">Copy</button>
-        <pre id="qs-code">git clone https://github.com/nazmulhasan77/mcp-web-automation.git
+    <!-- SETUP -->
+    <section id="setup">
+      <h2>1. Installation &amp; Setup</h2>
+      <p class="sec-desc">Requires <strong>Node.js 18+</strong> and <strong>npm</strong>. Clone, install dependencies, download Playwright Chromium, and compile TypeScript.</p>
+
+      <div class="grid-2">
+        <div class="panel">
+          <h3>Install &amp; Build</h3>
+          <div class="code-wrap">
+            <button class="copy-btn" onclick="copyCode('install-code', this)">Copy</button>
+            <pre id="install-code">git clone https://github.com/nazmulhasan77/mcp-web-automation.git
 cd mcp-web-automation
 npm install
 npx playwright install chromium
 npm run build</pre>
-      </div>
-    </section>
+          </div>
+          <p style="margin-top:0.75rem;">To test tools interactively in your browser before connecting an AI client:</p>
+          <div class="code-wrap">
+            <button class="copy-btn" onclick="copyCode('inspect-code', this)">Copy</button>
+            <pre id="inspect-code">npm run inspect</pre>
+          </div>
+        </div>
 
-    <section>
-      <h2>MCP Client Configuration (<code>mcp_config.json</code>)</h2>
-      <div class="code-wrap">
-        <button class="copy-btn" onclick="copyCode('cfg-code', this)">Copy</button>
-        <pre id="cfg-code">{
+        <div class="panel">
+          <h3>Connect to Antigravity / Cursor / Claude</h3>
+          <p>Add the server to your global <code>mcp_config.json</code> (e.g. <code>~/.gemini/config/mcp_config.json</code>):</p>
+          <div class="code-wrap">
+            <button class="copy-btn" onclick="copyCode('mcp-cfg', this)">Copy</button>
+            <pre id="mcp-cfg">{
   "mcpServers": {
     "web-automation": {
       "command": "node",
-      "args": ["/path/to/mcp-web-automation/dist/index.js"]
+      "args": [
+        "C:\\path\\to\\mcp-web-automation\\dist\\index.js"
+      ]
     }
   }
 }</pre>
+          </div>
+          <p style="margin-top:0.75rem;">After saving, restart or refresh <strong>MCP Servers</strong> in your client settings.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TOOLS -->
+    <section id="tools">
+      <h2>2. Complete MCP Tools Reference (15 Tools)</h2>
+      <p class="sec-desc">All 15 tools registered in <code>src/index.ts</code> share one persistent Chromium context per session so multi-step workflows work seamlessly.</p>
+
+      <input class="tool-filter" type="text" placeholder="Filter tools (e.g. upload, pdf, cookie, click)..." oninput="filterTools(this.value)" />
+
+      <div class="tools-grid" id="tools-grid">
+        <div class="tool-card" data-key="navigate url browser">
+          <div class="tool-head"><span class="tool-name">navigate</span><span class="tool-cat">Navigation</span></div>
+          <p class="tool-desc">Navigate the live browser to any URL and return the final URL and page title.</p>
+          <div class="tool-params"><code>url</code> (string, required) • <code>waitUntil</code> ("load" | "domcontentloaded" | "networkidle")</div>
+        </div>
+
+        <div class="tool-card" data-key="scrape_text extract text">
+          <div class="tool-head"><span class="tool-name">scrape_text</span><span class="tool-cat">Scraping</span></div>
+          <p class="tool-desc">Extract visible text from the page or elements matching a CSS selector.</p>
+          <div class="tool-params"><code>selector</code> (default "body") • <code>maxLength</code> (default 10000)</div>
+        </div>
+
+        <div class="tool-card" data-key="scrape_links extract links href">
+          <div class="tool-head"><span class="tool-name">scrape_links</span><span class="tool-cat">Scraping</span></div>
+          <p class="tool-desc">Extract hyperlinks (<code>text</code> and <code>href</code>) as structured JSON.</p>
+          <div class="tool-params"><code>selector</code> (default "a[href]") • <code>limit</code> (default 50)</div>
+        </div>
+
+        <div class="tool-card" data-key="click_element button checkbox">
+          <div class="tool-head"><span class="tool-name">click_element</span><span class="tool-cat">Interaction</span></div>
+          <p class="tool-desc">Click a button, link, tab, or checkbox matching a CSS selector.</p>
+          <div class="tool-params"><code>selector</code> (string, required)</div>
+        </div>
+
+        <div class="tool-card" data-key="fill_input type text form">
+          <div class="tool-head"><span class="tool-name">fill_input</span><span class="tool-cat">Interaction</span></div>
+          <p class="tool-desc">Fill text, email, tel, number, or date (<code>YYYY-MM-DD</code>) inputs.</p>
+          <div class="tool-params"><code>selector</code> (required) • <code>value</code> (required) • <code>pressEnter</code> (boolean)</div>
+        </div>
+
+        <div class="tool-card" data-key="select_option dropdown select">
+          <div class="tool-head"><span class="tool-name">select_option</span><span class="tool-cat">Interaction</span></div>
+          <p class="tool-desc">Select an option from a <code>&lt;select&gt;</code> dropdown by value, visible label, or index.</p>
+          <div class="tool-params"><code>selector</code> (required) • <code>value</code> (required) • <code>by</code> ("value" | "label" | "index")</div>
+        </div>
+
+        <div class="tool-card" data-key="wait_for_selector dynamic ajax">
+          <div class="tool-head"><span class="tool-name">wait_for_selector</span><span class="tool-cat">Timing</span></div>
+          <p class="tool-desc">Wait until an element matching a CSS selector becomes visible.</p>
+          <div class="tool-params"><code>selector</code> (required) • <code>timeoutMs</code> (default 10000)</div>
+        </div>
+
+        <div class="tool-card" data-key="scroll_page infinite scroll">
+          <div class="tool-head"><span class="tool-name">scroll_page</span><span class="tool-cat">Navigation</span></div>
+          <p class="tool-desc">Scroll up, down, top, or bottom—ideal for infinite-scroll feeds and lazy loading.</p>
+          <div class="tool-params"><code>direction</code> ("down"|"up"|"bottom"|"top") • <code>pixels</code> (800) • <code>waitMs</code> (500)</div>
+        </div>
+
+        <div class="tool-card" data-key="evaluate_js javascript dom">
+          <div class="tool-head"><span class="tool-name">evaluate_js</span><span class="tool-cat">Scripting</span></div>
+          <p class="tool-desc">Execute custom JavaScript inside the browser page context and return JSON.</p>
+          <div class="tool-params"><code>script</code> (string expression or IIFE, required)</div>
+        </div>
+
+        <div class="tool-card" data-key="upload_file photo signature file">
+          <div class="tool-head"><span class="tool-name">upload_file</span><span class="tool-cat">Files</span></div>
+          <p class="tool-desc">Attach a local file (photo, signature, document) to an <code>&lt;input type="file"&gt;</code>.</p>
+          <div class="tool-params"><code>selector</code> (required) • <code>filePath</code> (required)</div>
+        </div>
+
+        <div class="tool-card" data-key="take_screenshot image png">
+          <div class="tool-head"><span class="tool-name">take_screenshot</span><span class="tool-cat">Capture</span></div>
+          <p class="tool-desc">Capture a PNG screenshot of the viewport or full scrollable page.</p>
+          <div class="tool-params"><code>fullPage</code> (boolean) • <code>savePath</code> (optional file path)</div>
+        </div>
+
+        <div class="tool-card" data-key="save_pdf export document">
+          <div class="tool-head"><span class="tool-name">save_pdf</span><span class="tool-cat">Capture</span></div>
+          <p class="tool-desc">Export the current webpage as a formatted PDF file.</p>
+          <div class="tool-params"><code>savePath</code> (required) • <code>format</code> ("A4"|"Letter"|"Legal") • <code>printBackground</code> (true)</div>
+        </div>
+
+        <div class="tool-card" data-key="get_cookies session auth">
+          <div class="tool-head"><span class="tool-name">get_cookies</span><span class="tool-cat">Session</span></div>
+          <p class="tool-desc">Retrieve cookies from the browser context as JSON.</p>
+          <div class="tool-params"><code>urls</code> (optional array of URLs)</div>
+        </div>
+
+        <div class="tool-card" data-key="set_cookies session auth">
+          <div class="tool-head"><span class="tool-name">set_cookies</span><span class="tool-cat">Session</span></div>
+          <p class="tool-desc">Inject cookies into the browser context to restore logged-in sessions.</p>
+          <div class="tool-params"><code>cookies</code> (array of cookie objects, required)</div>
+        </div>
+
+        <div class="tool-card" data-key="close_browser cleanup">
+          <div class="tool-head"><span class="tool-name">close_browser</span><span class="tool-cat">Lifecycle</span></div>
+          <p class="tool-desc">Close the Chromium browser instance and free system memory.</p>
+          <div class="tool-params">No parameters</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SKILLS -->
+    <section id="skills">
+      <h2>3. Included Agent Skills (<code>.agents/skills/</code>)</h2>
+      <p class="sec-desc">This repository ships two ready-to-use Antigravity skills that orchestrate the MCP tools for complex workflows.</p>
+
+      <div class="grid-2">
+        <div class="skill-card">
+          <h3>auto-form-fill</h3>
+          <p>Automates multi-section web forms &amp; job applications (Teletalk, Bdjobs, custom forms):</p>
+          <ul style="padding-left:1.2rem; margin-top:0.5rem; color:var(--muted); font-size:0.9rem;">
+            <li>Reads JSON profiles (<code>{ fields: [{ key, locator, type, value }] }</code>) or user-provided data.</li>
+            <li>Fills fields in 3 dependency passes (base fields → AJAX-loaded dropdowns like Upazila/Subject → checkboxes).</li>
+            <li>Pauses safely at CAPTCHAs &amp; final Submit for human verification.</li>
+            <li>Uploads <code>300x300</code> photo &amp; <code>300x80</code> signature via <code>upload_file</code>.</li>
+          </ul>
+        </div>
+
+        <div class="skill-card">
+          <h3>facebook-post</h3>
+          <p>Automates creating Facebook posts (text + photo) on your own feed, page, or group:</p>
+          <ul style="padding-left:1.2rem; margin-top:0.5rem; color:var(--muted); font-size:0.9rem;">
+            <li>Checks login state in live Chromium (pauses for manual login/2FA if needed).</li>
+            <li>Opens the post composer dialog in English or Bengali UI.</li>
+            <li>Uploads photo(s) via <code>upload_file</code> and enters caption text.</li>
+            <li>Captures a preview screenshot and waits for explicit confirmation before posting.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOW TO USE -->
+    <section id="how-to-use">
+      <h2>4. How to Use — Prompt Cookbook</h2>
+      <p class="sec-desc">Once connected, just instruct your AI assistant in plain English or Bengali:</p>
+
+      <div class="prompt-box">
+        <strong>Scrape News &amp; Links</strong>
+        <p>"Use <code>web-automation</code> to open <code>https://news.ycombinator.com</code>, scrape the top 10 links, and summarize them."</p>
+      </div>
+
+      <div class="prompt-box">
+        <strong>Auto-Fill a Job Application Form</strong>
+        <p>"Use <code>auto-form-fill</code> on <code>&lt;FORM_URL&gt;</code> with <code>G:\job apply\profile.json</code>, photo <code>photo_300x300.jpg</code>, and signature <code>sig_300x80.jpg</code>."</p>
+      </div>
+
+      <div class="prompt-box">
+        <strong>Create a Facebook Post with Photo</strong>
+        <p>"Use <code>facebook-post</code> to draft a post with caption <code>Hello from MCP!</code> and photo <code>C:\images\cover.jpg</code>, then wait for my confirmation."</p>
+      </div>
+
+      <div class="prompt-box">
+        <strong>Export a Webpage as PDF</strong>
+        <p>"Open <code>https://example.com</code> with <code>web-automation</code> and save it as <code>./example.pdf</code>."</p>
+      </div>
+
+      <div class="callout">
+        <strong>Safety &amp; CAPTCHA Policy:</strong> This server and its skills are designed for legitimate automation.
+        Never attempt to bypass CAPTCHAs/anti-bot gates—let the user complete them directly in the live browser window.
+      </div>
+    </section>
+
+    <!-- LIVE VS HEADLESS -->
+    <section id="modes">
+      <h2>5. Live Window vs. Headless Mode</h2>
+      <p class="sec-desc">By default, <code>src/browser.ts</code> launches Chromium in <strong>live visible mode</strong> (<code>headless: false</code>, <code>slowMo: 150</code>) so you can watch every action.</p>
+
+      <div class="grid-2">
+        <div class="panel">
+          <h3>Run in Background (Headless)</h3>
+          <p>Add <code>env</code> variables in your <code>mcp_config.json</code>:</p>
+          <div class="code-wrap">
+            <button class="copy-btn" onclick="copyCode('env-cfg', this)">Copy</button>
+            <pre id="env-cfg">{
+  "mcpServers": {
+    "web-automation": {
+      "command": "node",
+      "args": ["C:\\path\\to\\mcp-web-automation\\dist\\index.js"],
+      "env": {
+        "HEADLESS": "true",
+        "SLOW_MO": "0"
+      }
+    }
+  }
+}</pre>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Troubleshooting</h3>
+          <ul>
+            <li><strong>New tools not showing up?</strong> Run <code>npm run build</code> after editing <code>src/</code>, then restart <code>web-automation</code> in your AI client's MCP Servers menu.</li>
+            <li><strong>Browser doesn't open?</strong> Make sure <code>npx playwright install chromium</code> completed successfully and <code>HEADLESS</code> is not set to <code>"true"</code>.</li>
+            <li><strong>AJAX dropdown empty?</strong> Select the parent dropdown first (e.g., District before Upazila).</li>
+          </ul>
+        </div>
       </div>
     </section>
 
     <footer>
-      <span>Built by <a href="https://github.com/nazmulhasan77" target="_blank" rel="noopener">nazmulhasan77</a></span>
-      <span>Live Chromium by default • Set <code>HEADLESS=true</code> for background mode</span>
+      <span>Built by <a href="https://github.com/nazmulhasan77" target="_blank" rel="noopener">nazmulhasan77</a> • MIT / Open Source</span>
+      <span><a href="https://github.com/nazmulhasan77/mcp-web-automation" target="_blank" rel="noopener">github.com/nazmulhasan77/mcp-web-automation</a></span>
     </footer>
   </div>
 
@@ -188,6 +475,14 @@ npm run build</pre>
       navigator.clipboard.writeText(text).then(() => {
         btn.textContent = "Copied!";
         setTimeout(() => (btn.textContent = "Copy"), 1500);
+      });
+    }
+
+    function filterTools(query) {
+      const q = query.trim().toLowerCase();
+      document.querySelectorAll("#tools-grid .tool-card").forEach((card) => {
+        const hay = (card.dataset.key + " " + card.innerText).toLowerCase();
+        card.style.display = hay.includes(q) ? "flex" : "none";
       });
     }
   </script>
