@@ -1,0 +1,15 @@
+{
+  "fields": [
+    { "key": "name", "locator": "#name", "type": "text", "value": "APPLICANT FULL NAME" },
+    { "key": "name_bn", "locator": "#name_bn", "type": "text", "value": "আবেদনকারীর নাম" },
+    { "key": "father", "locator": "#father", "type": "text", "value": "FATHER NAME" },
+    { "key": "mother", "locator": "#mother", "type": "text", "value": "MOTHER NAME" },
+    { "key": "dob", "locator": "#dob", "type": "text", "value": "2000-01-01" },
+    { "key": "nationality", "locator": "#nationality", "type": "select", "value": "Bangladeshi" },
+    { "key": "religion", "locator": "#religion", "type": "select", "value": "Islam" },
+    { "key": "gender", "locator": "#gender", "type": "select", "value": "Male" },
+    { "key": "mobile", "locator": "#mobile", "type": "text", "value": "01700000000" },
+    { "key": "confirm_mobile", "locator": "#confirm_mobile", "type": "text", "value": "01700000000" },
+    { "key": "email", "locator": "#email", "type": "text", "value": "applicant@example.com" }
+  ]
+}
