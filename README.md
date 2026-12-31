@@ -18,7 +18,19 @@ A Model Context Protocol (MCP) server built with TypeScript, Node.js, and Playwr
 - **`get_cookies`** — Retrieve cookies from the browser context
 - **`set_cookies`** — Add cookies to the browser context to maintain sessions
 - **`upload_file`** — Upload a local file to an `<input type="file">` element
+- **`get_tabs`** — List all open browser tabs (`index`, `title`, `url`, `active`)
+- **`switch_tab`** — Switch active tab by 0-based `index`
+- **`new_tab`** — Open a new browser tab (with optional `url`)
+- **`press_key`** — Press a keyboard key or shortcut (`Enter`, `Escape`, `Control+A`)
+- **`hover_element`** — Hover the mouse cursor over an element
+- **`get_html`** — Extract `innerHTML` or `outerHTML` from an element or page
+- **`handle_dialog`** — Accept or dismiss the next `alert`/`confirm`/`prompt` dialog
 - **`close_browser`** — Close the Chromium browser instance
+
+## Resources & Prompts
+
+- **Resource:** `browser://status` — Live JSON summary of open tabs
+- **Prompts:** `scrape-summary` (`url`), `fill-form` (`url`)
 
 ## Commands
 
@@ -26,8 +38,12 @@ A Model Context Protocol (MCP) server built with TypeScript, Node.js, and Playwr
 # Build TypeScript
 npm run build
 
-# Run the compiled MCP server (stdio)
+# Run automated tests
+npm test
+
+# Run the compiled MCP server (stdio) or via npx
 npm start
+npx mcp-web-automation
 
 # Test interactively in browser with MCP Inspector
 npm run inspect

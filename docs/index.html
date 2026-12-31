@@ -173,7 +173,7 @@
       <a class="brand" href="#"><span>mcp</span>-web-automation</a>
       <div class="nav-links">
         <a href="#setup">Setup</a>
-        <a href="#tools">15 Tools</a>
+        <a href="#tools">22 Tools</a>
         <a href="#skills">Skills</a>
         <a href="#how-to-use">How to Use</a>
         <a href="#modes">Live vs Headless</a>
@@ -193,7 +193,7 @@
       </p>
       <div class="hero-actions">
         <a class="btn btn-primary" href="#setup">Get Started</a>
-        <a class="btn btn-secondary" href="#tools">Explore 15 Tools</a>
+        <a class="btn btn-secondary" href="#tools">Explore 22 Tools</a>
         <a class="btn btn-secondary" href="https://github.com/nazmulhasan77/mcp-web-automation" target="_blank" rel="noopener">Source on GitHub</a>
       </div>
 
@@ -267,8 +267,8 @@ npm run build</pre>
 
     <!-- TOOLS -->
     <section id="tools">
-      <h2>2. Complete MCP Tools Reference (15 Tools)</h2>
-      <p class="sec-desc">All 15 tools registered in <code>src/index.ts</code> share one persistent Chromium context per session so multi-step workflows work seamlessly.</p>
+      <h2>2. Complete MCP Tools Reference (22 Tools)</h2>
+      <p class="sec-desc">All 22 tools (plus <code>browser://status</code> resource and <code>scrape-summary</code> / <code>fill-form</code> prompts) share one persistent browser context per session.</p>
 
       <input class="tool-filter" type="text" placeholder="Filter tools (e.g. upload, pdf, cookie, click)..." oninput="filterTools(this.value)" />
 
@@ -355,6 +355,48 @@ npm run build</pre>
           <div class="tool-head"><span class="tool-name">set_cookies</span><span class="tool-cat">Session</span></div>
           <p class="tool-desc">Inject cookies into the browser context to restore logged-in sessions.</p>
           <div class="tool-params"><code>cookies</code> (array of cookie objects, required)</div>
+        </div>
+
+        <div class="tool-card" data-key="get_tabs list tabs">
+          <div class="tool-head"><span class="tool-name">get_tabs</span><span class="tool-cat">Tabs</span></div>
+          <p class="tool-desc">List all open browser tabs with index, title, URL, and active status.</p>
+          <div class="tool-params">No parameters</div>
+        </div>
+
+        <div class="tool-card" data-key="switch_tab focus tab">
+          <div class="tool-head"><span class="tool-name">switch_tab</span><span class="tool-cat">Tabs</span></div>
+          <p class="tool-desc">Switch the active browser tab by its 0-based index.</p>
+          <div class="tool-params"><code>index</code> (integer, required)</div>
+        </div>
+
+        <div class="tool-card" data-key="new_tab open tab">
+          <div class="tool-head"><span class="tool-name">new_tab</span><span class="tool-cat">Tabs</span></div>
+          <p class="tool-desc">Open a new browser tab (optionally navigating to a URL).</p>
+          <div class="tool-params"><code>url</code> (optional string)</div>
+        </div>
+
+        <div class="tool-card" data-key="press_key keyboard shortcut">
+          <div class="tool-head"><span class="tool-name">press_key</span><span class="tool-cat">Interaction</span></div>
+          <p class="tool-desc">Press a keyboard key or shortcut (e.g. <code>Enter</code>, <code>Escape</code>, <code>Control+A</code>).</p>
+          <div class="tool-params"><code>key</code> (string, required)</div>
+        </div>
+
+        <div class="tool-card" data-key="hover_element mouse menu">
+          <div class="tool-head"><span class="tool-name">hover_element</span><span class="tool-cat">Interaction</span></div>
+          <p class="tool-desc">Hover the mouse cursor over an element matching a CSS selector.</p>
+          <div class="tool-params"><code>selector</code> (string, required)</div>
+        </div>
+
+        <div class="tool-card" data-key="get_html innerHTML outerHTML">
+          <div class="tool-head"><span class="tool-name">get_html</span><span class="tool-cat">Scraping</span></div>
+          <p class="tool-desc">Extract raw <code>innerHTML</code> or <code>outerHTML</code> from a selector or page.</p>
+          <div class="tool-params"><code>selector</code> ("body") • <code>outer</code> (false) • <code>maxLength</code> (15000)</div>
+        </div>
+
+        <div class="tool-card" data-key="handle_dialog alert confirm prompt">
+          <div class="tool-head"><span class="tool-name">handle_dialog</span><span class="tool-cat">Timing</span></div>
+          <p class="tool-desc">Automatically accept or dismiss the next browser alert/confirm/prompt.</p>
+          <div class="tool-params"><code>action</code> ("accept"|"dismiss") • <code>promptText</code> (optional)</div>
         </div>
 
         <div class="tool-card" data-key="close_browser cleanup">

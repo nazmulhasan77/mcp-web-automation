@@ -1,0 +1,99 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+
+test("mcp-web-automation exposes 22 tools, resources, prompts, and executes browser actions", async () => {
+  const transport = new StdioClientTransport({
+    command: "node",
+    args: ["dist/index.js"],
+    env: { ...process.env, HEADLESS: "true", SLOW_MO: "0" },
+  });
+  const client = new Client({ name: "test-client", version: "1.1.0" });
+
+  await client.connect(transport);
+
+  try {
+    const { tools } = await client.listTools();
+    assert.equal(tools.length, 22, `Expected 22 tools, got ${tools.length}`);
+
+    const toolNames = new Set(tools.map((t) => t.name));
+    for (const expected of [
+      "navigate",
+      "scrape_text",
+      "scrape_links",
+      "click_element",
+      "fill_input",
+      "wait_for_selector",
+      "take_screenshot",
+      "scroll_page",
+      "evaluate_js",
+      "save_pdf",
+      "select_option",
+      "get_cookies",
+      "set_cookies",
+      "upload_file",
+      "get_tabs",
+      "switch_tab",
+      "new_tab",
+      "press_key",
+      "hover_element",
+      "get_html",
+      "handle_dialog",
+      "close_browser",
+    ]) {
+      assert.ok(toolNames.has(expected), `Missing tool: ${expected}`);
+    }
+
+    const { resources } = await client.listResources();
+    assert.ok(resources.some((r) => r.uri === "browser://status"), "Missing browser://status resource");
+
+    const { prompts } = await client.listPrompts();
+    const promptNames = new Set(prompts.map((p) => p.name));
+    assert.ok(promptNames.has("scrape-summary"), "Missing scrape-summary prompt");
+    assert.ok(promptNames.has("fill-form"), "Missing fill-form prompt");
+
+    const nav = await client.callTool({
+      name: "navigate",
+      arguments: { url: "https://example.com" },
+    });
+    assert.match(nav.content[0].text, /Example Domain/);
+
+    const html = await client.callTool({
+      name: "get_html",
+      arguments: { selector: "body", maxLength: 1000 },
+    });
+    assert.match(html.content[0].text, /documentation examples/);
+
+    const newTab = await client.callTool({
+      name: "new_tab",
+      arguments: { url: "https://example.com" },
+    });
+    assert.match(newTab.content[0].text, /Opened new tab/);
+
+    const tabs = await client.callTool({ name: "get_tabs", arguments: {} });
+    const parsedTabs = JSON.parse(tabs.content[0].text);
+    assert.ok(parsedTabs.length >= 2, "Expected at least 2 open tabs");
+
+    const switched = await client.callTool({
+      name: "switch_tab",
+      arguments: { index: 0 },
+    });
+    assert.match(switched.content[0].text, /Switched to tab 0/);
+
+    const press = await client.callTool({
+      name: "press_key",
+      arguments: { key: "Escape" },
+    });
+    assert.match(press.content[0].text, /Pressed key 'Escape'/);
+
+    const dlg = await client.callTool({
+      name: "handle_dialog",
+      arguments: { action: "accept" },
+    });
+    assert.match(dlg.content[0].text, /Registered handler to accept/);
+  } finally {
+    await client.callTool({ name: "close_browser", arguments: {} }).catch(() => {});
+    await client.close();
+  }
+});

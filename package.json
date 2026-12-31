@@ -1,15 +1,27 @@
 {
-  "name": "web-automation-mcp-server",
-  "version": "1.0.0",
-  "description": "TypeScript MCP server for web scraping and browser automation using Playwright",
+  "name": "mcp-web-automation",
+  "version": "1.1.0",
+  "description": "TypeScript MCP server for live browser automation and web scraping using Playwright",
   "type": "module",
   "main": "dist/index.js",
+  "bin": {
+    "mcp-web-automation": "dist/index.js"
+  },
   "scripts": {
     "build": "tsc",
     "start": "node dist/index.js",
     "dev": "tsx src/index.ts",
+    "test": "node --test test/server.test.mjs",
     "inspect": "npx @modelcontextprotocol/inspector node dist/index.js"
   },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "playwright",
+    "browser-automation",
+    "web-scraping"
+  ],
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.12.1",
     "playwright": "^1.52.0",

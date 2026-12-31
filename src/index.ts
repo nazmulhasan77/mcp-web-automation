@@ -1,13 +1,14 @@
+#!/usr/bin/env node
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import { writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
-import { getPage, closeBrowser } from "./browser.js";
+import { getPage, listPages, switchToPage, openNewPage, closeBrowser } from "./browser.js";
 
 const server = new McpServer({
   name: "web-automation-mcp-server",
-  version: "1.0.0",
+  version: "1.1.0",
 });
 
 // 1. Navigate to a URL
@@ -470,10 +471,167 @@ server.tool(
   }
 );
 
-// 15. Close the browser
+// 15. List open browser tabs
+server.tool(
+  "get_tabs",
+  "List all open browser tabs with their index, title, URL, and active status",
+  {},
+  async () => {
+    const tabs = await listPages();
+    return {
+      content: [{ type: "text", text: JSON.stringify(tabs, null, 2) }],
+    };
+  }
+);
+
+// 16. Switch active browser tab
+server.tool(
+  "switch_tab",
+  "Switch the active browser tab by its 0-based index",
+  {
+    index: z.number().int().nonnegative().describe("0-based tab index from get_tabs"),
+  },
+  async ({ index }) => {
+    const page = await switchToPage(index);
+    const title = await page.title().catch(() => "");
+    return {
+      content: [{ type: "text", text: `Switched to tab ${index}: ${page.url()} (${title})` }],
+    };
+  }
+);
+
+// 17. Open a new browser tab
+server.tool(
+  "new_tab",
+  "Open a new browser tab (optionally navigating to a URL) and make it active",
+  {
+    url: z.string().url().optional().describe("Optional URL to open in the new tab"),
+  },
+  async ({ url }) => {
+    const page = await openNewPage(url);
+    const title = await page.title().catch(() => "");
+    return {
+      content: [
+        {
+          type: "text",
+          text: url ? `Opened new tab at ${page.url()} (${title})` : "Opened new blank tab.",
+        },
+      ],
+    };
+  }
+);
+
+// 18. Press a keyboard key or shortcut
+server.tool(
+  "press_key",
+  "Press a keyboard key or shortcut on the active page (e.g. 'Enter', 'Escape', 'Tab', 'Control+A')",
+  {
+    key: z.string().describe("Key or shortcut name accepted by Playwright keyboard.press"),
+  },
+  async ({ key }) => {
+    const page = await getPage();
+    await page.keyboard.press(key);
+    return {
+      content: [{ type: "text", text: `Pressed key '${key}'.` }],
+    };
+  }
+);
+
+// 19. Hover over an element
+server.tool(
+  "hover_element",
+  "Hover the mouse cursor over an element matching a CSS selector",
+  {
+    selector: z.string().describe("CSS selector of the element to hover over"),
+  },
+  async ({ selector }) => {
+    const page = await getPage();
+    await page.locator(selector).first().hover({ timeout: 10000 });
+    return {
+      content: [{ type: "text", text: `Hovered over '${selector}'.` }],
+    };
+  }
+);
+
+// 20. Get HTML of an element or the page
+server.tool(
+  "get_html",
+  "Extract raw HTML from an element matching a CSS selector (or the full page)",
+  {
+    selector: z
+      .string()
+      .optional()
+      .default("body")
+      .describe("CSS selector to inspect (defaults to 'body')"),
+    outer: z
+      .boolean()
+      .optional()
+      .default(false)
+      .describe("Return outerHTML instead of innerHTML"),
+    maxLength: z
+      .number()
+      .int()
+      .positive()
+      .optional()
+      .default(15000)
+      .describe("Maximum number of characters to return"),
+  },
+  async ({ selector, outer, maxLength }) => {
+    const page = await getPage();
+    const locator = page.locator(selector).first();
+    const html = await locator.evaluate(
+      (el, useOuter) => (useOuter ? el.outerHTML : el.innerHTML),
+      outer
+    );
+    const truncated =
+      html.length > maxLength
+        ? `${html.slice(0, maxLength)}\n\n...[truncated, total ${html.length} chars]`
+        : html;
+    return {
+      content: [{ type: "text", text: truncated }],
+    };
+  }
+);
+
+// 21. Handle the next browser alert/confirm/prompt dialog
+server.tool(
+  "handle_dialog",
+  "Automatically accept or dismiss the next browser alert, confirm, or prompt dialog",
+  {
+    action: z
+      .enum(["accept", "dismiss"])
+      .optional()
+      .default("accept")
+      .describe("Whether to accept (OK) or dismiss (Cancel) the next dialog"),
+    promptText: z
+      .string()
+      .optional()
+      .describe("Optional text to enter if the dialog is a prompt()"),
+  },
+  async ({ action, promptText }) => {
+    const page = await getPage();
+    page.once("dialog", async (dialog) => {
+      if (action === "accept") {
+        await dialog.accept(promptText);
+      } else {
+        await dialog.dismiss();
+      }
+    });
+    return {
+      content: [
+        {
+          type: "text",
+          text: `Registered handler to ${action} the next browser dialog.`,
+        },
+      ],
+    };
+  }
+);
+
+// 22. Close the browser
 server.tool(
   "close_browser",
-  "Close the headless browser instance to free resources",
+  "Close the browser instance to free resources",
   {},
   async () => {
     await closeBrowser();
@@ -481,6 +639,60 @@ server.tool(
       content: [{ type: "text", text: "Browser closed." }],
     };
   }
+);
+
+// Resource: current browser status
+server.resource("browser-status", "browser://status", async (uri) => {
+  const tabs = await listPages();
+  return {
+    contents: [
+      {
+        uri: uri.href,
+        mimeType: "application/json",
+        text: JSON.stringify({ openTabs: tabs.length, tabs }, null, 2),
+      },
+    ],
+  };
+});
+
+// Prompt: scrape and summarize a webpage
+server.prompt(
+  "scrape-summary",
+  "Open a URL, extract its main text and top links, and summarize it",
+  {
+    url: z.string().url().describe("Target webpage URL to scrape and summarize"),
+  },
+  ({ url }) => ({
+    messages: [
+      {
+        role: "user",
+        content: {
+          type: "text",
+          text: `Use the web-automation MCP tools to navigate to ${url}, call scrape_text and scrape_links, and provide a concise summary of the page and its top links.`,
+        },
+      },
+    ],
+  })
+);
+
+// Prompt: safely inspect and auto-fill a form
+server.prompt(
+  "fill-form",
+  "Open a web form URL, inspect its fields, and fill it safely without bypassing CAPTCHAs",
+  {
+    url: z.string().url().describe("Target form URL"),
+  },
+  ({ url }) => ({
+    messages: [
+      {
+        role: "user",
+        content: {
+          type: "text",
+          text: `Navigate to ${url} using web-automation, inspect all form inputs via evaluate_js, ask whether to use real or demo data, fill fields in dependency order, and stop before any CAPTCHA or final submission.`,
+        },
+      },
+    ],
+  })
 );
 
 async function main(): Promise<void> {
