@@ -173,7 +173,7 @@
       <a class="brand" href="#"><span>mcp</span>-web-automation</a>
       <div class="nav-links">
         <a href="#setup">Setup</a>
-        <a href="#tools">40 Tools</a>
+        <a href="#tools">44 Tools</a>
         <a href="#skills">Skills</a>
         <a href="#how-to-use">How to Use</a>
         <a href="#modes">Live vs Headless</a>
@@ -193,7 +193,7 @@
       </p>
       <div class="hero-actions">
         <a class="btn btn-primary" href="#setup">Get Started</a>
-        <a class="btn btn-secondary" href="#tools">Explore 40 Tools</a>
+        <a class="btn btn-secondary" href="#tools">Explore 44 Tools</a>
         <a class="btn btn-secondary" href="https://github.com/nazmulhasan77/mcp-web-automation" target="_blank" rel="noopener">Source on GitHub</a>
       </div>
 
@@ -267,8 +267,8 @@ npm run build</pre>
 
     <!-- TOOLS -->
     <section id="tools">
-      <h2>2. Complete MCP Tools Reference (40 Tools)</h2>
-      <p class="sec-desc">All 40 tools (plus <code>browser://status</code> resource and <code>scrape-summary</code> / <code>fill-form</code> prompts) share one persistent browser context per session.</p>
+      <h2>2. Complete MCP Tools Reference (44 Tools)</h2>
+      <p class="sec-desc">All 44 tools (plus <code>browser://status</code> resource and <code>scrape-summary</code> / <code>fill-form</code> prompts) share one persistent browser context per session.</p>
 
       <input class="tool-filter" type="text" placeholder="Filter tools (e.g. upload, pdf, cookie, click)..." oninput="filterTools(this.value)" />
 
@@ -505,6 +505,30 @@ npm run build</pre>
           <div class="tool-head"><span class="tool-name">element_state</span><span class="tool-cat">Inspection</span></div>
           <p class="tool-desc">Check whether an element exists, is visible, enabled, or checked.</p>
           <div class="tool-params"><code>selector</code> (string, required)</div>
+        </div>
+
+        <div class="tool-card" data-key="github_analyze_repo setup readme">
+          <div class="tool-head"><span class="tool-name">github_analyze_repo</span><span class="tool-cat">GitHub</span></div>
+          <p class="tool-desc">Analyze any GitHub repo URL without cloning: metadata, tree, README, &amp; setup files.</p>
+          <div class="tool-params"><code>repoUrl</code> (required) • <code>branch</code> (optional)</div>
+        </div>
+
+        <div class="tool-card" data-key="github_repo_tree files folders">
+          <div class="tool-head"><span class="tool-name">github_repo_tree</span><span class="tool-cat">GitHub</span></div>
+          <p class="tool-desc">List files and directories inside a GitHub repo without cloning.</p>
+          <div class="tool-params"><code>repoUrl</code> (required) • <code>pathFilter</code> • <code>limit</code> (200)</div>
+        </div>
+
+        <div class="tool-card" data-key="github_read_file raw content">
+          <div class="tool-head"><span class="tool-name">github_read_file</span><span class="tool-cat">GitHub</span></div>
+          <p class="tool-desc">Read any file inside a GitHub repo without cloning.</p>
+          <div class="tool-params"><code>repoUrl</code> (required) • <code>filePath</code> (required) • <code>branch</code></div>
+        </div>
+
+        <div class="tool-card" data-key="github_search_code query">
+          <div class="tool-head"><span class="tool-name">github_search_code</span><span class="tool-cat">GitHub</span></div>
+          <p class="tool-desc">Search code or symbols inside a GitHub repo via GitHub API.</p>
+          <div class="tool-params"><code>repoUrl</code> (required) • <code>query</code> (required) • <code>limit</code> (15)</div>
         </div>
 
         <div class="tool-card" data-key="close_browser cleanup">

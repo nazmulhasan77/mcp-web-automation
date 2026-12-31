@@ -6,6 +6,7 @@ import { writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { getPage, listPages, switchToPage, openNewPage, closeBrowser } from "./browser.js";
 import { listDriveFiles, downloadDriveFile, uploadDriveFile } from "./gdrive.js";
+import { analyzeRepo, getRepoTree, readRepoFile, searchRepoCode } from "./github.js";
 
 const server = new McpServer({
   name: "web-automation-mcp-server",
@@ -1141,7 +1142,76 @@ server.tool(
   }
 );
 
-// 40. Close the browser
+// 40. Analyze a GitHub repository without cloning
+server.tool(
+  "github_analyze_repo",
+  "Analyze any GitHub repository URL without cloning: returns metadata, file tree, README, and setup files (package.json, requirements.txt, Dockerfile, etc.)",
+  {
+    repoUrl: z.string().describe("GitHub repository URL or 'owner/repo' slug"),
+    branch: z.string().optional().describe("Optional branch name (defaults to repo default branch)"),
+  },
+  async ({ repoUrl, branch }) => {
+    const report = await analyzeRepo(repoUrl, branch);
+    return {
+      content: [{ type: "text", text: JSON.stringify(report, null, 2) }],
+    };
+  }
+);
+
+// 41. List files/folders in a GitHub repository without cloning
+server.tool(
+  "github_repo_tree",
+  "List files and directories inside a GitHub repository without cloning",
+  {
+    repoUrl: z.string().describe("GitHub repository URL or 'owner/repo' slug"),
+    branch: z.string().optional().describe("Optional branch name"),
+    pathFilter: z.string().optional().describe("Optional substring filter for file paths"),
+    limit: z.number().int().positive().max(500).optional().default(200).describe("Max entries to return"),
+  },
+  async ({ repoUrl, branch, pathFilter, limit }) => {
+    const tree = await getRepoTree(repoUrl, branch, pathFilter, limit);
+    return {
+      content: [{ type: "text", text: JSON.stringify(tree, null, 2) }],
+    };
+  }
+);
+
+// 42. Read any file from a GitHub repository without cloning
+server.tool(
+  "github_read_file",
+  "Read the contents of a specific file in a GitHub repository without cloning",
+  {
+    repoUrl: z.string().describe("GitHub repository URL or 'owner/repo' slug"),
+    filePath: z.string().describe("Path to the file inside the repository (e.g. 'src/index.ts')"),
+    branch: z.string().optional().describe("Optional branch name"),
+    maxLength: z.number().int().positive().optional().default(15000).describe("Max characters to return"),
+  },
+  async ({ repoUrl, filePath, branch, maxLength }) => {
+    const content = await readRepoFile(repoUrl, filePath, branch, maxLength);
+    return {
+      content: [{ type: "text", text: content }],
+    };
+  }
+);
+
+// 43. Search code inside a GitHub repository without cloning
+server.tool(
+  "github_search_code",
+  "Search for code or symbols inside a GitHub repository using the GitHub API",
+  {
+    repoUrl: z.string().describe("GitHub repository URL or 'owner/repo' slug"),
+    query: z.string().describe("Search keyword or symbol name"),
+    limit: z.number().int().positive().max(30).optional().default(15).describe("Max matches to return"),
+  },
+  async ({ repoUrl, query, limit }) => {
+    const results = await searchRepoCode(repoUrl, query, limit);
+    return {
+      content: [{ type: "text", text: JSON.stringify(results, null, 2) }],
+    };
+  }
+);
+
+// 44. Close the browser
 server.tool(
   "close_browser",
   "Close the browser instance to free resources",

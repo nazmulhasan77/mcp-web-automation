@@ -38,6 +38,10 @@ A Model Context Protocol (MCP) server built with TypeScript, Node.js, and Playwr
 - **`set_viewport`** — Resize viewport (desktop/mobile)
 - **`block_resources`** — Block images, fonts, media, or stylesheets for faster scraping
 - **`element_state`** — Check if an element is visible, enabled, or checked
+- **`github_analyze_repo`** — Analyze any GitHub repo URL without cloning (metadata, tree, README, setup files)
+- **`github_repo_tree`** — List files and folders in a GitHub repo without cloning
+- **`github_read_file`** — Read any file in a GitHub repo without cloning
+- **`github_search_code`** — Search code inside a GitHub repo
 - **`close_browser`** — Close the Chromium browser instance
 
 ## Google Drive Env Vars (Optional)

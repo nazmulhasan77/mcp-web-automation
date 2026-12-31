@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 
-test("mcp-web-automation exposes 40 tools, resources, prompts, and executes browser actions", async () => {
+test("mcp-web-automation exposes 44 tools, resources, prompts, and executes browser actions", async () => {
   const transport = new StdioClientTransport({
     command: "node",
     args: ["dist/index.js"],
@@ -15,7 +15,7 @@ test("mcp-web-automation exposes 40 tools, resources, prompts, and executes brow
 
   try {
     const { tools } = await client.listTools();
-    assert.equal(tools.length, 40, `Expected 40 tools, got ${tools.length}`);
+    assert.equal(tools.length, 44, `Expected 44 tools, got ${tools.length}`);
 
     const toolNames = new Set(tools.map((t) => t.name));
     for (const expected of [
@@ -58,6 +58,10 @@ test("mcp-web-automation exposes 40 tools, resources, prompts, and executes brow
       "set_viewport",
       "block_resources",
       "element_state",
+      "github_analyze_repo",
+      "github_repo_tree",
+      "github_read_file",
+      "github_search_code",
       "close_browser",
     ]) {
       assert.ok(toolNames.has(expected), `Missing tool: ${expected}`);
@@ -179,6 +183,16 @@ test("mcp-web-automation exposes 40 tools, resources, prompts, and executes brow
       arguments: { waitUntil: "domcontentloaded" },
     });
     assert.match(reload.content[0].text, /Reloaded:/);
+
+    const ghPkg = await client.callTool({
+      name: "github_read_file",
+      arguments: {
+        repoUrl: "https://github.com/nazmulhasan77/mcp-web-automation",
+        filePath: "package.json",
+        branch: "main",
+      },
+    });
+    assert.match(ghPkg.content[0].text, /"mcp-web-automation"/);
   } finally {
     await client.callTool({ name: "close_browser", arguments: {} }).catch(() => {});
     await client.close();
