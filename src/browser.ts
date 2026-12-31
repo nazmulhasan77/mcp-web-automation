@@ -11,8 +11,12 @@ let activePage: Page | null = null;
  */
 export async function getPage(): Promise<Page> {
   if (!browser || !browser.isConnected()) {
+    const headless = process.env.HEADLESS === "true";
+    const slowMo = Number.parseInt(process.env.SLOW_MO ?? "150", 10);
+
     browser = await chromium.launch({
-      headless: true,
+      headless,
+      slowMo: Number.isNaN(slowMo) ? 150 : slowMo,
     });
     context = await browser.newContext({
       viewport: { width: 1280, height: 800 },

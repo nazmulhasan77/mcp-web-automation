@@ -250,7 +250,227 @@ server.tool(
   }
 );
 
-// 8. Close the browser
+// 8. Scroll the page
+server.tool(
+  "scroll_page",
+  "Scroll the current page up, down, to top, or to bottom (useful for infinite scroll)",
+  {
+    direction: z
+      .enum(["down", "up", "bottom", "top"])
+      .optional()
+      .default("down")
+      .describe("Scroll direction"),
+    pixels: z
+      .number()
+      .int()
+      .positive()
+      .optional()
+      .default(800)
+      .describe("Pixels to scroll when direction is 'down' or 'up'"),
+    waitMs: z
+      .number()
+      .int()
+      .nonnegative()
+      .optional()
+      .default(500)
+      .describe("Milliseconds to wait after scrolling for lazy-loaded content"),
+  },
+  async ({ direction, pixels, waitMs }) => {
+    const page = await getPage();
+    await page.evaluate(
+      ({ dir, px }) => {
+        if (dir === "bottom") {
+          window.scrollTo(0, document.body.scrollHeight);
+        } else if (dir === "top") {
+          window.scrollTo(0, 0);
+        } else if (dir === "down") {
+          window.scrollBy(0, px);
+        } else {
+          window.scrollBy(0, -px);
+        }
+      },
+      { dir: direction, px: pixels }
+    );
+
+    if (waitMs > 0) {
+      await page.waitForTimeout(waitMs);
+    }
+
+    const scrollY = await page.evaluate(() => window.scrollY);
+    return {
+      content: [
+        {
+          type: "text",
+          text: `Scrolled ${direction}. Current scrollY: ${scrollY}px`,
+        },
+      ],
+    };
+  }
+);
+
+// 9. Evaluate custom JavaScript in the page context
+server.tool(
+  "evaluate_js",
+  "Execute JavaScript inside the browser page context and return the result",
+  {
+    script: z
+      .string()
+      .describe("JavaScript expression or IIFE to run in the page (e.g. 'document.title')"),
+  },
+  async ({ script }) => {
+    const page = await getPage();
+    const result = await page.evaluate((code) => {
+      // eslint-disable-next-line no-eval
+      return eval(code);
+    }, script);
+
+    const formatted =
+      result === undefined
+        ? "undefined"
+        : typeof result === "string"
+          ? result
+          : JSON.stringify(result, null, 2);
+
+    return {
+      content: [{ type: "text", text: formatted }],
+    };
+  }
+);
+
+// 10. Save the current page as a PDF
+server.tool(
+  "save_pdf",
+  "Save the current page as a PDF file",
+  {
+    savePath: z.string().describe("File path to save the PDF (e.g. ./page.pdf)"),
+    format: z
+      .enum(["A4", "Letter", "Legal"])
+      .optional()
+      .default("A4")
+      .describe("Paper format"),
+    printBackground: z
+      .boolean()
+      .optional()
+      .default(true)
+      .describe("Include background graphics and colors"),
+  },
+  async ({ savePath, format, printBackground }) => {
+    const page = await getPage();
+    const targetPath = resolve(savePath);
+    await page.pdf({ path: targetPath, format, printBackground });
+    return {
+      content: [{ type: "text", text: `PDF saved to ${targetPath}` }],
+    };
+  }
+);
+
+// 11. Select an option from a dropdown (<select>)
+server.tool(
+  "select_option",
+  "Select an option from a <select> dropdown matching a CSS selector",
+  {
+    selector: z.string().describe("CSS selector of the <select> element"),
+    value: z.string().describe("Option value, label, or 0-based index (as string)"),
+    by: z
+      .enum(["value", "label", "index"])
+      .optional()
+      .default("value")
+      .describe("Match option by value, visible label, or index"),
+  },
+  async ({ selector, value, by }) => {
+    const page = await getPage();
+    const locator = page.locator(selector).first();
+    const option =
+      by === "label"
+        ? { label: value }
+        : by === "index"
+          ? { index: Number.parseInt(value, 10) }
+          : { value };
+
+    const selected = await locator.selectOption(option, { timeout: 10000 });
+    return {
+      content: [
+        {
+          type: "text",
+          text: `Selected option [${selected.join(", ")}] on '${selector}'.`,
+        },
+      ],
+    };
+  }
+);
+
+// 12. Get cookies from the browser context
+server.tool(
+  "get_cookies",
+  "Get cookies from the current browser context (optionally filtered by URLs)",
+  {
+    urls: z
+      .array(z.string().url())
+      .optional()
+      .describe("Optional list of URLs to filter cookies"),
+  },
+  async ({ urls }) => {
+    const page = await getPage();
+    const cookies = await page.context().cookies(urls);
+    return {
+      content: [{ type: "text", text: JSON.stringify(cookies, null, 2) }],
+    };
+  }
+);
+
+// 13. Set cookies in the browser context
+server.tool(
+  "set_cookies",
+  "Set one or more cookies in the current browser context to maintain sessions",
+  {
+    cookies: z
+      .array(
+        z.object({
+          name: z.string(),
+          value: z.string(),
+          url: z.string().url().optional(),
+          domain: z.string().optional(),
+          path: z.string().optional(),
+          httpOnly: z.boolean().optional(),
+          secure: z.boolean().optional(),
+          sameSite: z.enum(["Strict", "Lax", "None"]).optional(),
+        })
+      )
+      .describe("Array of cookie objects (each needs 'url' or 'domain'+'path')"),
+  },
+  async ({ cookies }) => {
+    const page = await getPage();
+    await page.context().addCookies(cookies);
+    return {
+      content: [{ type: "text", text: `Added ${cookies.length} cookie(s) to browser context.` }],
+    };
+  }
+);
+
+// 14. Upload a file to a file input (<input type="file">)
+server.tool(
+  "upload_file",
+  "Upload a local file to a file input element matching a CSS selector",
+  {
+    selector: z.string().describe("CSS selector of the <input type='file'> element"),
+    filePath: z.string().describe("Absolute or relative path to the local file to upload"),
+  },
+  async ({ selector, filePath }) => {
+    const page = await getPage();
+    const resolvedPath = resolve(filePath);
+    await page.locator(selector).first().setInputFiles(resolvedPath, { timeout: 10000 });
+    return {
+      content: [
+        {
+          type: "text",
+          text: `Uploaded '${resolvedPath}' to '${selector}'.`,
+        },
+      ],
+    };
+  }
+);
+
+// 15. Close the browser
 server.tool(
   "close_browser",
   "Close the headless browser instance to free resources",

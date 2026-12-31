@@ -11,6 +11,13 @@ A Model Context Protocol (MCP) server built with TypeScript, Node.js, and Playwr
 - **`fill_input`** — Type into an input/textarea (`selector`, `value`, `pressEnter`)
 - **`wait_for_selector`** — Wait until an element becomes visible
 - **`take_screenshot`** — Capture a PNG screenshot (optionally `fullPage` or `savePath`)
+- **`scroll_page`** — Scroll `down`, `up`, `top`, or `bottom` (great for infinite scroll)
+- **`evaluate_js`** — Execute custom JavaScript inside the page context
+- **`save_pdf`** — Save the current page as a PDF file (`savePath`, `format`)
+- **`select_option`** — Select an option from a `<select>` dropdown
+- **`get_cookies`** — Retrieve cookies from the browser context
+- **`set_cookies`** — Add cookies to the browser context to maintain sessions
+- **`upload_file`** — Upload a local file to an `<input type="file">` element
 - **`close_browser`** — Close the Chromium browser instance
 
 ## Commands
