@@ -898,7 +898,250 @@ server.tool(
   }
 );
 
-// 29. Close the browser
+// 29. Navigate back in browser history
+server.tool(
+  "go_back",
+  "Navigate back to the previous page in browser history",
+  {},
+  async () => {
+    const page = await getPage();
+    await page.goBack({ waitUntil: "domcontentloaded", timeout: 15000 });
+    return {
+      content: [{ type: "text", text: `Navigated back to: ${page.url()}` }],
+    };
+  }
+);
+
+// 30. Navigate forward in browser history
+server.tool(
+  "go_forward",
+  "Navigate forward in browser history",
+  {},
+  async () => {
+    const page = await getPage();
+    await page.goForward({ waitUntil: "domcontentloaded", timeout: 15000 });
+    return {
+      content: [{ type: "text", text: `Navigated forward to: ${page.url()}` }],
+    };
+  }
+);
+
+// 31. Reload the current page
+server.tool(
+  "reload_page",
+  "Reload the current active page",
+  {
+    waitUntil: z
+      .enum(["load", "domcontentloaded", "networkidle"])
+      .optional()
+      .default("domcontentloaded")
+      .describe("When to consider reload complete"),
+  },
+  async ({ waitUntil }) => {
+    const page = await getPage();
+    await page.reload({ waitUntil, timeout: 30000 });
+    return {
+      content: [{ type: "text", text: `Reloaded: ${page.url()}` }],
+    };
+  }
+);
+
+// 32. Wait for the page URL to match a substring or pattern
+server.tool(
+  "wait_for_url",
+  "Wait until the current page URL contains a specified substring (useful for SPA redirects)",
+  {
+    urlPart: z.string().describe("Substring expected in the target URL"),
+    timeoutMs: z
+      .number()
+      .int()
+      .positive()
+      .optional()
+      .default(15000)
+      .describe("Timeout in milliseconds"),
+  },
+  async ({ urlPart, timeoutMs }) => {
+    const page = await getPage();
+    await page.waitForURL((url) => url.href.includes(urlPart), { timeout: timeoutMs });
+    return {
+      content: [{ type: "text", text: `URL matched '${urlPart}': ${page.url()}` }],
+    };
+  }
+);
+
+// 33. Wait for a specific page load state
+server.tool(
+  "wait_for_load",
+  "Wait for the page to reach a load state ('load', 'domcontentloaded', or 'networkidle')",
+  {
+    state: z
+      .enum(["load", "domcontentloaded", "networkidle"])
+      .optional()
+      .default("networkidle")
+      .describe("Target Playwright load state"),
+    timeoutMs: z
+      .number()
+      .int()
+      .positive()
+      .optional()
+      .default(15000)
+      .describe("Timeout in milliseconds"),
+  },
+  async ({ state, timeoutMs }) => {
+    const page = await getPage();
+    await page.waitForLoadState(state, { timeout: timeoutMs });
+    return {
+      content: [{ type: "text", text: `Page reached '${state}' state at ${page.url()}` }],
+    };
+  }
+);
+
+// 34. Click an element inside an iframe
+server.tool(
+  "frame_click",
+  "Click an element inside an <iframe> matching a frame CSS selector",
+  {
+    frameSelector: z.string().describe("CSS selector of the <iframe> element"),
+    selector: z.string().describe("CSS selector of the element inside the iframe"),
+  },
+  async ({ frameSelector, selector }) => {
+    const page = await getPage();
+    await page.frameLocator(frameSelector).locator(selector).first().click({ timeout: 10000 });
+    return {
+      content: [{ type: "text", text: `Clicked '${selector}' inside iframe '${frameSelector}'.` }],
+    };
+  }
+);
+
+// 35. Fill an input inside an iframe
+server.tool(
+  "frame_fill",
+  "Fill an input or textarea inside an <iframe> matching a frame CSS selector",
+  {
+    frameSelector: z.string().describe("CSS selector of the <iframe> element"),
+    selector: z.string().describe("CSS selector of the input inside the iframe"),
+    value: z.string().describe("Text value to enter"),
+  },
+  async ({ frameSelector, selector, value }) => {
+    const page = await getPage();
+    await page.frameLocator(frameSelector).locator(selector).first().fill(value, { timeout: 10000 });
+    return {
+      content: [{ type: "text", text: `Filled '${selector}' inside iframe '${frameSelector}'.` }],
+    };
+  }
+);
+
+// 36. Extract text from inside an iframe
+server.tool(
+  "frame_text",
+  "Extract visible text from an element inside an <iframe>",
+  {
+    frameSelector: z.string().describe("CSS selector of the <iframe> element"),
+    selector: z
+      .string()
+      .optional()
+      .default("body")
+      .describe("CSS selector inside the iframe (defaults to 'body')"),
+  },
+  async ({ frameSelector, selector }) => {
+    const page = await getPage();
+    const text = await page.frameLocator(frameSelector).locator(selector).first().innerText({ timeout: 10000 });
+    return {
+      content: [{ type: "text", text: text.trim() || "(No visible text found)" }],
+    };
+  }
+);
+
+// 37. Set browser viewport size (desktop/mobile)
+server.tool(
+  "set_viewport",
+  "Resize the browser viewport (e.g. 1280x800 for desktop or 390x844 for mobile)",
+  {
+    width: z.number().int().positive().describe("Viewport width in pixels"),
+    height: z.number().int().positive().describe("Viewport height in pixels"),
+  },
+  async ({ width, height }) => {
+    const page = await getPage();
+    await page.setViewportSize({ width, height });
+    return {
+      content: [{ type: "text", text: `Viewport resized to ${width}x${height}.` }],
+    };
+  }
+);
+
+// 38. Block heavy resource types for faster browsing/scraping
+server.tool(
+  "block_resources",
+  "Block specific resource types (image, font, media, stylesheet) on the active page for faster scraping",
+  {
+    types: z
+      .array(z.enum(["image", "font", "media", "stylesheet"]))
+      .describe("Resource types to block (pass empty array [] to unblock all)"),
+  },
+  async ({ types }) => {
+    const page = await getPage();
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+    if (types.length > 0) {
+      const blocked = new Set<string>(types);
+      await page.route("**/*", (route) => {
+        if (blocked.has(route.request().resourceType())) {
+          return route.abort();
+        }
+        return route.continue();
+      });
+    }
+    return {
+      content: [
+        {
+          type: "text",
+          text:
+            types.length > 0
+              ? `Blocking resource types: ${types.join(", ")}`
+              : "Cleared all resource blocks.",
+        },
+      ],
+    };
+  }
+);
+
+// 39. Check element visibility/enabled/checked state
+server.tool(
+  "element_state",
+  "Check whether an element matching a CSS selector is visible, enabled, or checked",
+  {
+    selector: z.string().describe("CSS selector of the element to inspect"),
+  },
+  async ({ selector }) => {
+    const page = await getPage();
+    const locator = page.locator(selector).first();
+    const count = await locator.count();
+    if (count === 0) {
+      return {
+        content: [{ type: "text", text: JSON.stringify({ exists: false }, null, 2) }],
+      };
+    }
+    const [visible, enabled] = await Promise.all([
+      locator.isVisible().catch(() => false),
+      locator.isEnabled().catch(() => false),
+    ]);
+    let checked: boolean | null = null;
+    try {
+      checked = await locator.isChecked();
+    } catch {
+      checked = null;
+    }
+    return {
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify({ exists: true, visible, enabled, checked }, null, 2),
+        },
+      ],
+    };
+  }
+);
+
+// 40. Close the browser
 server.tool(
   "close_browser",
   "Close the browser instance to free resources",

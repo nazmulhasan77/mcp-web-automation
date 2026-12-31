@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 
-test("mcp-web-automation exposes 29 tools, resources, prompts, and executes browser actions", async () => {
+test("mcp-web-automation exposes 40 tools, resources, prompts, and executes browser actions", async () => {
   const transport = new StdioClientTransport({
     command: "node",
     args: ["dist/index.js"],
@@ -15,7 +15,7 @@ test("mcp-web-automation exposes 29 tools, resources, prompts, and executes brow
 
   try {
     const { tools } = await client.listTools();
-    assert.equal(tools.length, 29, `Expected 29 tools, got ${tools.length}`);
+    assert.equal(tools.length, 40, `Expected 40 tools, got ${tools.length}`);
 
     const toolNames = new Set(tools.map((t) => t.name));
     for (const expected of [
@@ -47,6 +47,17 @@ test("mcp-web-automation exposes 29 tools, resources, prompts, and executes brow
       "gdrive_list",
       "gdrive_download",
       "gdrive_upload",
+      "go_back",
+      "go_forward",
+      "reload_page",
+      "wait_for_url",
+      "wait_for_load",
+      "frame_click",
+      "frame_fill",
+      "frame_text",
+      "set_viewport",
+      "block_resources",
+      "element_state",
       "close_browser",
     ]) {
       assert.ok(toolNames.has(expected), `Missing tool: ${expected}`);
@@ -144,6 +155,30 @@ test("mcp-web-automation exposes 29 tools, resources, prompts, and executes brow
     });
     assert.equal(gdriveRes.isError, true);
     assert.match(gdriveRes.content[0].text, /Google Drive credentials not configured/);
+
+    const vp = await client.callTool({
+      name: "set_viewport",
+      arguments: { width: 390, height: 844 },
+    });
+    assert.match(vp.content[0].text, /390x844/);
+
+    const state = await client.callTool({
+      name: "element_state",
+      arguments: { selector: "body" },
+    });
+    assert.equal(JSON.parse(state.content[0].text).visible, true);
+
+    const block = await client.callTool({
+      name: "block_resources",
+      arguments: { types: ["image", "font"] },
+    });
+    assert.match(block.content[0].text, /Blocking resource types: image, font/);
+
+    const reload = await client.callTool({
+      name: "reload_page",
+      arguments: { waitUntil: "domcontentloaded" },
+    });
+    assert.match(reload.content[0].text, /Reloaded:/);
   } finally {
     await client.callTool({ name: "close_browser", arguments: {} }).catch(() => {});
     await client.close();

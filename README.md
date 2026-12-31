@@ -32,6 +32,12 @@ A Model Context Protocol (MCP) server built with TypeScript, Node.js, and Playwr
 - **`gdrive_list`** — List or search files in Google Drive
 - **`gdrive_download`** — Download a file from Google Drive by `fileId`
 - **`gdrive_upload`** — Upload a local file to Google Drive
+- **`go_back`** / **`go_forward`** / **`reload_page`** — Browser history navigation & reload
+- **`wait_for_url`** / **`wait_for_load`** — Wait for SPA redirects or load states
+- **`frame_click`** / **`frame_fill`** / **`frame_text`** — Interact with elements inside `<iframe>`s
+- **`set_viewport`** — Resize viewport (desktop/mobile)
+- **`block_resources`** — Block images, fonts, media, or stylesheets for faster scraping
+- **`element_state`** — Check if an element is visible, enabled, or checked
 - **`close_browser`** — Close the Chromium browser instance
 
 ## Google Drive Env Vars (Optional)

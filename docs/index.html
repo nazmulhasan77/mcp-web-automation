@@ -173,7 +173,7 @@
       <a class="brand" href="#"><span>mcp</span>-web-automation</a>
       <div class="nav-links">
         <a href="#setup">Setup</a>
-        <a href="#tools">29 Tools</a>
+        <a href="#tools">40 Tools</a>
         <a href="#skills">Skills</a>
         <a href="#how-to-use">How to Use</a>
         <a href="#modes">Live vs Headless</a>
@@ -193,7 +193,7 @@
       </p>
       <div class="hero-actions">
         <a class="btn btn-primary" href="#setup">Get Started</a>
-        <a class="btn btn-secondary" href="#tools">Explore 29 Tools</a>
+        <a class="btn btn-secondary" href="#tools">Explore 40 Tools</a>
         <a class="btn btn-secondary" href="https://github.com/nazmulhasan77/mcp-web-automation" target="_blank" rel="noopener">Source on GitHub</a>
       </div>
 
@@ -267,8 +267,8 @@ npm run build</pre>
 
     <!-- TOOLS -->
     <section id="tools">
-      <h2>2. Complete MCP Tools Reference (29 Tools)</h2>
-      <p class="sec-desc">All 29 tools (plus <code>browser://status</code> resource and <code>scrape-summary</code> / <code>fill-form</code> prompts) share one persistent browser context per session.</p>
+      <h2>2. Complete MCP Tools Reference (40 Tools)</h2>
+      <p class="sec-desc">All 40 tools (plus <code>browser://status</code> resource and <code>scrape-summary</code> / <code>fill-form</code> prompts) share one persistent browser context per session.</p>
 
       <input class="tool-filter" type="text" placeholder="Filter tools (e.g. upload, pdf, cookie, click)..." oninput="filterTools(this.value)" />
 
@@ -439,6 +439,72 @@ npm run build</pre>
           <div class="tool-head"><span class="tool-name">gdrive_upload</span><span class="tool-cat">Google Drive</span></div>
           <p class="tool-desc">Upload a local file to Google Drive (optionally into a <code>folderId</code>).</p>
           <div class="tool-params"><code>filePath</code> (required) • <code>folderId</code> (optional) • <code>fileName</code> (optional)</div>
+        </div>
+
+        <div class="tool-card" data-key="go_back history navigation">
+          <div class="tool-head"><span class="tool-name">go_back</span><span class="tool-cat">Navigation</span></div>
+          <p class="tool-desc">Navigate back to the previous page in browser history.</p>
+          <div class="tool-params">No parameters</div>
+        </div>
+
+        <div class="tool-card" data-key="go_forward history navigation">
+          <div class="tool-head"><span class="tool-name">go_forward</span><span class="tool-cat">Navigation</span></div>
+          <p class="tool-desc">Navigate forward in browser history.</p>
+          <div class="tool-params">No parameters</div>
+        </div>
+
+        <div class="tool-card" data-key="reload_page refresh">
+          <div class="tool-head"><span class="tool-name">reload_page</span><span class="tool-cat">Navigation</span></div>
+          <p class="tool-desc">Reload the current active page.</p>
+          <div class="tool-params"><code>waitUntil</code> ("load"|"domcontentloaded"|"networkidle")</div>
+        </div>
+
+        <div class="tool-card" data-key="wait_for_url spa redirect">
+          <div class="tool-head"><span class="tool-name">wait_for_url</span><span class="tool-cat">Timing</span></div>
+          <p class="tool-desc">Wait until the page URL contains a specified substring.</p>
+          <div class="tool-params"><code>urlPart</code> (required) • <code>timeoutMs</code> (15000)</div>
+        </div>
+
+        <div class="tool-card" data-key="wait_for_load networkidle">
+          <div class="tool-head"><span class="tool-name">wait_for_load</span><span class="tool-cat">Timing</span></div>
+          <p class="tool-desc">Wait for <code>load</code>, <code>domcontentloaded</code>, or <code>networkidle</code>.</p>
+          <div class="tool-params"><code>state</code> ("networkidle") • <code>timeoutMs</code> (15000)</div>
+        </div>
+
+        <div class="tool-card" data-key="frame_click iframe">
+          <div class="tool-head"><span class="tool-name">frame_click</span><span class="tool-cat">Iframe</span></div>
+          <p class="tool-desc">Click an element inside an <code>&lt;iframe&gt;</code>.</p>
+          <div class="tool-params"><code>frameSelector</code> (required) • <code>selector</code> (required)</div>
+        </div>
+
+        <div class="tool-card" data-key="frame_fill iframe">
+          <div class="tool-head"><span class="tool-name">frame_fill</span><span class="tool-cat">Iframe</span></div>
+          <p class="tool-desc">Fill an input or textarea inside an <code>&lt;iframe&gt;</code>.</p>
+          <div class="tool-params"><code>frameSelector</code> • <code>selector</code> • <code>value</code></div>
+        </div>
+
+        <div class="tool-card" data-key="frame_text iframe">
+          <div class="tool-head"><span class="tool-name">frame_text</span><span class="tool-cat">Iframe</span></div>
+          <p class="tool-desc">Extract visible text from inside an <code>&lt;iframe&gt;</code>.</p>
+          <div class="tool-params"><code>frameSelector</code> (required) • <code>selector</code> ("body")</div>
+        </div>
+
+        <div class="tool-card" data-key="set_viewport mobile desktop responsive">
+          <div class="tool-head"><span class="tool-name">set_viewport</span><span class="tool-cat">Browser</span></div>
+          <p class="tool-desc">Resize the browser viewport for desktop or mobile views.</p>
+          <div class="tool-params"><code>width</code> (required) • <code>height</code> (required)</div>
+        </div>
+
+        <div class="tool-card" data-key="block_resources fast scraping images">
+          <div class="tool-head"><span class="tool-name">block_resources</span><span class="tool-cat">Performance</span></div>
+          <p class="tool-desc">Block images, fonts, media, or stylesheets for faster scraping.</p>
+          <div class="tool-params"><code>types</code> (array of resource types)</div>
+        </div>
+
+        <div class="tool-card" data-key="element_state visible enabled checked">
+          <div class="tool-head"><span class="tool-name">element_state</span><span class="tool-cat">Inspection</span></div>
+          <p class="tool-desc">Check whether an element exists, is visible, enabled, or checked.</p>
+          <div class="tool-params"><code>selector</code> (string, required)</div>
         </div>
 
         <div class="tool-card" data-key="close_browser cleanup">
