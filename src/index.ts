@@ -1,0 +1,285 @@
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { z } from "zod";
+import { writeFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { getPage, closeBrowser } from "./browser.js";
+
+const server = new McpServer({
+  name: "web-automation-mcp-server",
+  version: "1.0.0",
+});
+
+// 1. Navigate to a URL
+server.tool(
+  "navigate",
+  "Navigate the browser to a specific URL",
+  {
+    url: z.string().url().describe("The full URL to open (e.g. https://example.com)"),
+    waitUntil: z
+      .enum(["load", "domcontentloaded", "networkidle"])
+      .optional()
+      .default("domcontentloaded")
+      .describe("When to consider navigation complete"),
+  },
+  async ({ url, waitUntil }) => {
+    const page = await getPage();
+    await page.goto(url, { waitUntil, timeout: 30000 });
+    const title = await page.title();
+    return {
+      content: [
+        {
+          type: "text",
+          text: `Navigated to: ${page.url()}\nTitle: ${title}`,
+        },
+      ],
+    };
+  }
+);
+
+// 2. Scrape text content from the page or a specific CSS selector
+server.tool(
+  "scrape_text",
+  "Extract visible text from the current page or elements matching a CSS selector",
+  {
+    selector: z
+      .string()
+      .optional()
+      .default("body")
+      .describe("CSS selector to extract text from (defaults to 'body')"),
+    maxLength: z
+      .number()
+      .int()
+      .positive()
+      .optional()
+      .default(10000)
+      .describe("Maximum number of characters to return"),
+  },
+  async ({ selector, maxLength }) => {
+    const page = await getPage();
+    const locator = page.locator(selector);
+    const count = await locator.count();
+
+    if (count === 0) {
+      return {
+        isError: true,
+        content: [{ type: "text", text: `No elements found matching selector: ${selector}` }],
+      };
+    }
+
+    const texts: string[] = [];
+    for (let i = 0; i < Math.min(count, 20); i++) {
+      const text = await locator.nth(i).innerText();
+      if (text.trim()) {
+        texts.push(text.trim());
+      }
+    }
+
+    const combined = texts.join("\n\n---\n\n");
+    const truncated =
+      combined.length > maxLength
+        ? `${combined.slice(0, maxLength)}\n\n...[truncated, total ${combined.length} chars]`
+        : combined;
+
+    return {
+      content: [
+        {
+          type: "text",
+          text: truncated || "(No visible text found)",
+        },
+      ],
+    };
+  }
+);
+
+// 3. Scrape links from the page
+server.tool(
+  "scrape_links",
+  "Extract hyperlinks (text and href) from the current page",
+  {
+    selector: z
+      .string()
+      .optional()
+      .default("a[href]")
+      .describe("CSS selector for links (defaults to 'a[href]')"),
+    limit: z
+      .number()
+      .int()
+      .positive()
+      .optional()
+      .default(50)
+      .describe("Maximum number of links to return"),
+  },
+  async ({ selector, limit }) => {
+    const page = await getPage();
+    const links = await page.$$eval(
+      selector,
+      (elements, max) =>
+        elements.slice(0, max).map((el) => ({
+          text: (el.textContent ?? "").trim().replace(/\s+/g, " "),
+          href: (el as HTMLAnchorElement).href || el.getAttribute("href") || "",
+        })),
+      limit
+    );
+
+    return {
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify(links, null, 2),
+        },
+      ],
+    };
+  }
+);
+
+// 4. Click an element
+server.tool(
+  "click_element",
+  "Click an element matching a CSS selector on the current page",
+  {
+    selector: z.string().describe("CSS selector of the element to click"),
+  },
+  async ({ selector }) => {
+    const page = await getPage();
+    await page.locator(selector).first().click({ timeout: 10000 });
+    return {
+      content: [
+        {
+          type: "text",
+          text: `Clicked element '${selector}'. Current URL: ${page.url()}`,
+        },
+      ],
+    };
+  }
+);
+
+// 5. Fill an input field
+server.tool(
+  "fill_input",
+  "Type text into an input or textarea matching a CSS selector",
+  {
+    selector: z.string().describe("CSS selector of the input field"),
+    value: z.string().describe("Text value to enter"),
+    pressEnter: z
+      .boolean()
+      .optional()
+      .default(false)
+      .describe("Whether to press Enter after typing"),
+  },
+  async ({ selector, value, pressEnter }) => {
+    const page = await getPage();
+    const input = page.locator(selector).first();
+    await input.fill(value, { timeout: 10000 });
+    if (pressEnter) {
+      await input.press("Enter");
+    }
+    return {
+      content: [
+        {
+          type: "text",
+          text: `Filled '${selector}'${pressEnter ? " and pressed Enter" : ""}.`,
+        },
+      ],
+    };
+  }
+);
+
+// 6. Wait for a selector to appear
+server.tool(
+  "wait_for_selector",
+  "Wait until an element matching a CSS selector becomes visible",
+  {
+    selector: z.string().describe("CSS selector to wait for"),
+    timeoutMs: z
+      .number()
+      .int()
+      .positive()
+      .optional()
+      .default(10000)
+      .describe("Timeout in milliseconds"),
+  },
+  async ({ selector, timeoutMs }) => {
+    const page = await getPage();
+    await page.locator(selector).first().waitFor({ state: "visible", timeout: timeoutMs });
+    return {
+      content: [{ type: "text", text: `Element '${selector}' is now visible.` }],
+    };
+  }
+);
+
+// 7. Take a screenshot
+server.tool(
+  "take_screenshot",
+  "Capture a PNG screenshot of the current page",
+  {
+    fullPage: z
+      .boolean()
+      .optional()
+      .default(false)
+      .describe("Capture the full scrollable page instead of just the viewport"),
+    savePath: z
+      .string()
+      .optional()
+      .describe("Optional file path to save the PNG screenshot"),
+  },
+  async ({ fullPage, savePath }) => {
+    const page = await getPage();
+    const buffer = await page.screenshot({ fullPage, type: "png" });
+
+    if (savePath) {
+      const targetPath = resolve(savePath);
+      await writeFile(targetPath, buffer);
+    }
+
+    return {
+      content: [
+        {
+          type: "image",
+          data: buffer.toString("base64"),
+          mimeType: "image/png",
+        },
+        {
+          type: "text",
+          text: savePath
+            ? `Screenshot captured and saved to ${resolve(savePath)}`
+            : "Screenshot captured.",
+        },
+      ],
+    };
+  }
+);
+
+// 8. Close the browser
+server.tool(
+  "close_browser",
+  "Close the headless browser instance to free resources",
+  {},
+  async () => {
+    await closeBrowser();
+    return {
+      content: [{ type: "text", text: "Browser closed." }],
+    };
+  }
+);
+
+async function main(): Promise<void> {
+  const transport = new StdioServerTransport();
+  await server.connect(transport);
+  console.error("Web Automation MCP Server running on stdio");
+}
+
+process.on("SIGINT", async () => {
+  await closeBrowser();
+  process.exit(0);
+});
+
+process.on("SIGTERM", async () => {
+  await closeBrowser();
+  process.exit(0);
+});
+
+main().catch((err) => {
+  console.error("Fatal error starting MCP server:", err);
+  process.exit(1);
+});
