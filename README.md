@@ -29,7 +29,16 @@ A Model Context Protocol (MCP) server built with TypeScript, Node.js, and Playwr
 - **`get_attribute`** — Read an attribute (`href`, `src`, `value`, etc.) from matching elements
 - **`download_file`** — Click a download trigger and save the downloaded file to disk
 - **`capture_network`** — Capture background `XHR`/`fetch` responses for a duration
+- **`gdrive_list`** — List or search files in Google Drive
+- **`gdrive_download`** — Download a file from Google Drive by `fileId`
+- **`gdrive_upload`** — Upload a local file to Google Drive
 - **`close_browser`** — Close the Chromium browser instance
+
+## Google Drive Env Vars (Optional)
+
+Set either a Service Account JSON path or OAuth2 credentials in your MCP `env`:
+- `GOOGLE_APPLICATION_CREDENTIALS` — Path to Service Account JSON key file
+- Or `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and `GOOGLE_REFRESH_TOKEN`
 
 ## Resources & Prompts
 

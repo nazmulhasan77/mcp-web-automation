@@ -5,6 +5,7 @@ import { z } from "zod";
 import { writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { getPage, listPages, switchToPage, openNewPage, closeBrowser } from "./browser.js";
+import { listDriveFiles, downloadDriveFile, uploadDriveFile } from "./gdrive.js";
 
 const server = new McpServer({
   name: "web-automation-mcp-server",
@@ -838,7 +839,66 @@ server.tool(
   }
 );
 
-// 26. Close the browser
+// 26. List files in Google Drive
+server.tool(
+  "gdrive_list",
+  "List or search files in Google Drive (requires GOOGLE_APPLICATION_CREDENTIALS or OAuth2 env vars)",
+  {
+    query: z
+      .string()
+      .optional()
+      .describe("Optional Google Drive search query (e.g. \"name contains 'resume' and trashed = false\")"),
+    limit: z
+      .number()
+      .int()
+      .positive()
+      .max(100)
+      .optional()
+      .default(20)
+      .describe("Maximum number of files to return"),
+  },
+  async ({ query, limit }) => {
+    const files = await listDriveFiles(query, limit);
+    return {
+      content: [{ type: "text", text: JSON.stringify(files, null, 2) }],
+    };
+  }
+);
+
+// 27. Download a file from Google Drive
+server.tool(
+  "gdrive_download",
+  "Download a file from Google Drive by fileId to a local path",
+  {
+    fileId: z.string().describe("Google Drive file ID"),
+    savePath: z.string().describe("Local file path to save the downloaded file"),
+  },
+  async ({ fileId, savePath }) => {
+    const saved = await downloadDriveFile(fileId, savePath);
+    return {
+      content: [{ type: "text", text: `Downloaded Google Drive file '${fileId}' to ${saved}` }],
+    };
+  }
+);
+
+// 28. Upload a local file to Google Drive
+server.tool(
+  "gdrive_upload",
+  "Upload a local file to Google Drive (optionally into a specific folderId)",
+  {
+    filePath: z.string().describe("Local file path to upload"),
+    folderId: z.string().optional().describe("Optional Google Drive destination folder ID"),
+    fileName: z.string().optional().describe("Optional custom file name in Google Drive"),
+  },
+  async ({ filePath, folderId, fileName }) => {
+    const uploaded = await uploadDriveFile(filePath, folderId, fileName);
+    return {
+      content: [{ type: "text", text: JSON.stringify(uploaded, null, 2) }],
+    };
+  }
+);
+
+// 29. Close the browser
 server.tool(
   "close_browser",
   "Close the browser instance to free resources",

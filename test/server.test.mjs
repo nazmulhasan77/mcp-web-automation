@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 
-test("mcp-web-automation exposes 26 tools, resources, prompts, and executes browser actions", async () => {
+test("mcp-web-automation exposes 29 tools, resources, prompts, and executes browser actions", async () => {
   const transport = new StdioClientTransport({
     command: "node",
     args: ["dist/index.js"],
@@ -15,7 +15,7 @@ test("mcp-web-automation exposes 26 tools, resources, prompts, and executes brow
 
   try {
     const { tools } = await client.listTools();
-    assert.equal(tools.length, 26, `Expected 26 tools, got ${tools.length}`);
+    assert.equal(tools.length, 29, `Expected 29 tools, got ${tools.length}`);
 
     const toolNames = new Set(tools.map((t) => t.name));
     for (const expected of [
@@ -44,6 +44,9 @@ test("mcp-web-automation exposes 26 tools, resources, prompts, and executes brow
       "get_attribute",
       "download_file",
       "capture_network",
+      "gdrive_list",
+      "gdrive_download",
+      "gdrive_upload",
       "close_browser",
     ]) {
       assert.ok(toolNames.has(expected), `Missing tool: ${expected}`);
@@ -134,6 +137,13 @@ test("mcp-web-automation exposes 26 tools, resources, prompts, and executes brow
       arguments: { durationMs: 200 },
     });
     assert.ok(Array.isArray(JSON.parse(net.content[0].text)));
+
+    const gdriveRes = await client.callTool({
+      name: "gdrive_list",
+      arguments: { limit: 5 },
+    });
+    assert.equal(gdriveRes.isError, true);
+    assert.match(gdriveRes.content[0].text, /Google Drive credentials not configured/);
   } finally {
     await client.callTool({ name: "close_browser", arguments: {} }).catch(() => {});
     await client.close();
