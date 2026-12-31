@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>mcp-web-automation — TypeScript &amp; Playwright MCP Server</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --surface: #121826;
+      --surface-2: #192133;
+      --border: #263047;
+      --text: #e6edf7;
+      --muted: #9aa7bd;
+      --accent: #38bdf8;
+      --accent-2: #34d399;
+      --code-bg: #070a12;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at top right, #162238 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .container { max-width: 1040px; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 1rem; padding-bottom: 2rem; border-bottom: 1px solid var(--border);
+    }
+    .badge {
+      display: inline-block; font-size: 0.78rem; font-weight: 600;
+      padding: 0.25rem 0.65rem; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14); color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35); margin-bottom: 0.75rem;
+    }
+    h1 { font-size: clamp(1.9rem, 3.5vw, 2.7rem); letter-spacing: -0.02em; }
+    .subtitle { color: var(--muted); max-width: 680px; margin-top: 0.5rem; font-size: 1.05rem; }
+    .actions { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 0.45rem;
+      padding: 0.65rem 1.1rem; border-radius: 10px; font-weight: 600;
+      text-decoration: none; font-size: 0.92rem; transition: 0.15s ease;
+    }
+    .btn-primary { background: var(--accent); color: #06121e; }
+    .btn-primary:hover { filter: brightness(1.08); }
+    .btn-secondary {
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+    }
+    .btn-secondary:hover { border-color: var(--accent); }
+
+    section { margin-top: 2.75rem; }
+    h2 { font-size: 1.35rem; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem; }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 0.9rem;
+    }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 1rem 1.1rem;
+    }
+    .card code { color: var(--accent); font-size: 0.92rem; font-weight: 600; }
+    .card p { color: var(--muted); font-size: 0.88rem; margin-top: 0.35rem; }
+
+    .skills-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 1rem;
+    }
+    .skill-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 1.25rem;
+    }
+    .skill-card h3 { color: var(--accent-2); font-size: 1.05rem; margin-bottom: 0.4rem; }
+    .skill-card p { color: var(--muted); font-size: 0.9rem; }
+
+    .code-wrap {
+      position: relative; background: var(--code-bg); border: 1px solid var(--border);
+      border-radius: 12px; padding: 1rem 1.15rem; overflow-x: auto;
+    }
+    pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.88rem; color: #dbeafe; }
+    .copy-btn {
+      position: absolute; top: 0.7rem; right: 0.7rem;
+      background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 0.3rem 0.65rem; font-size: 0.78rem; cursor: pointer;
+    }
+    .copy-btn:hover { border-color: var(--accent); }
+    footer {
+      margin-top: 3.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border);
+      color: var(--muted); font-size: 0.88rem; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;
+    }
+    footer a { color: var(--accent); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <span class="badge">Model Context Protocol (MCP) • TypeScript + Playwright</span>
+        <h1>mcp-web-automation</h1>
+        <p class="subtitle">
+          A TypeScript MCP server powered by Playwright for web scraping, live visible browser automation,
+          file uploads, PDF export, and reusable Antigravity skills.
+        </p>
+      </div>
+      <div class="actions">
+        <a class="btn btn-primary" href="https://github.com/nazmulhasan77/mcp-web-automation" target="_blank" rel="noopener">
+          View on GitHub
+        </a>
+        <a class="btn btn-secondary" href="#quickstart">Quick Start</a>
+      </div>
+    </header>
+
+    <section>
+      <h2>15 Built-in MCP Tools</h2>
+      <div class="grid">
+        <div class="card"><code>navigate</code><p>Open any URL in live Chromium with configurable wait state.</p></div>
+        <div class="card"><code>scrape_text</code><p>Extract clean visible text from the page or a CSS selector.</p></div>
+        <div class="card"><code>scrape_links</code><p>Collect hyperlinks (text &amp; href) as structured JSON.</p></div>
+        <div class="card"><code>click_element</code><p>Click buttons, links, or checkboxes matching a selector.</p></div>
+        <div class="card"><code>fill_input</code><p>Type into text, date, email, or tel inputs with optional Enter.</p></div>
+        <div class="card"><code>select_option</code><p>Choose dropdown options by value, label, or index.</p></div>
+        <div class="card"><code>wait_for_selector</code><p>Wait until dynamic elements become visible on the page.</p></div>
+        <div class="card"><code>scroll_page</code><p>Scroll up, down, top, or bottom for lazy-loaded content.</p></div>
+        <div class="card"><code>evaluate_js</code><p>Run custom JavaScript inside the browser page context.</p></div>
+        <div class="card"><code>upload_file</code><p>Upload local files (photos, signatures, docs) to file inputs.</p></div>
+        <div class="card"><code>take_screenshot</code><p>Capture viewport or full-page PNG screenshots.</p></div>
+        <div class="card"><code>save_pdf</code><p>Export the current page to A4, Letter, or Legal PDF.</p></div>
+        <div class="card"><code>get_cookies</code><p>Inspect cookies from the active browser context.</p></div>
+        <div class="card"><code>set_cookies</code><p>Inject cookies to restore authenticated sessions.</p></div>
+        <div class="card"><code>close_browser</code><p>Close the Chromium instance cleanly to free memory.</p></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Included Agent Skills</h2>
+      <div class="skills-grid">
+        <div class="skill-card">
+          <h3>auto-form-fill</h3>
+          <p>
+            Guides live form inspection, dependency-ordered filling from JSON profiles, photo &amp; signature
+            upload, and safe human-in-the-loop CAPTCHA &amp; submission handling.
+          </p>
+        </div>
+        <div class="skill-card">
+          <h3>facebook-post</h3>
+          <p>
+            Automates opening the Facebook post composer, uploading photos, entering captions, and pausing
+            for explicit user confirmation before publishing.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section id="quickstart">
+      <h2>Quick Start</h2>
+      <div class="code-wrap">
+        <button class="copy-btn" onclick="copyCode('qs-code', this)">Copy</button>
+        <pre id="qs-code">git clone https://github.com/nazmulhasan77/mcp-web-automation.git
+cd mcp-web-automation
+npm install
+npx playwright install chromium
+npm run build</pre>
+      </div>
+    </section>
+
+    <section>
+      <h2>MCP Client Configuration (<code>mcp_config.json</code>)</h2>
+      <div class="code-wrap">
+        <button class="copy-btn" onclick="copyCode('cfg-code', this)">Copy</button>
+        <pre id="cfg-code">{
+  "mcpServers": {
+    "web-automation": {
+      "command": "node",
+      "args": ["/path/to/mcp-web-automation/dist/index.js"]
+    }
+  }
+}</pre>
+      </div>
+    </section>
+
+    <footer>
+      <span>Built by <a href="https://github.com/nazmulhasan77" target="_blank" rel="noopener">nazmulhasan77</a></span>
+      <span>Live Chromium by default • Set <code>HEADLESS=true</code> for background mode</span>
+    </footer>
+  </div>
+
+  <script>
+    function copyCode(id, btn) {
+      const text = document.getElementById(id).innerText;
+      navigator.clipboard.writeText(text).then(() => {
+        btn.textContent = "Copied!";
+        setTimeout(() => (btn.textContent = "Copy"), 1500);
+      });
+    }
+  </script>
+</body>
+</html>
